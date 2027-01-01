@@ -20,6 +20,11 @@ textarea.inp { min-height: 64px; resize: vertical }
 .btn:hover { background: #f1f5f9 } .btn:disabled { opacity: .5; cursor: not-allowed }
 .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff } .btn-primary:hover { background: var(--brand-d) }
 .btn-danger { background: #b91c1c; border-color: #b91c1c; color: #fff } .btn-danger:hover { background: #991b1b }
+/* password fields: show/hide eye */
+.pw-wrap { position: relative; display: block }
+.pw-eye { position: absolute; top: 0; bottom: 0; right: 0; width: 2.75rem; display: grid; place-items: center; color: #64748b; background: transparent; border: 0; border-radius: 0 .5rem .5rem 0; cursor: pointer }
+.pw-eye:hover { color: #0f766e } .pw-eye:focus-visible { outline: 2px solid #0f766e; outline-offset: -2px }
+input[type="password"]::-ms-reveal, input[type="password"]::-ms-clear { display: none } /* hide the browser's own eye so there is only one */
 /* loading: a button shows a spinner while the work it started is running */
 @keyframes spin { to { transform: rotate(360deg) } }
 .is-loading { pointer-events: none; cursor: progress; opacity: .8 }
