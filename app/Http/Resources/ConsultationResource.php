@@ -25,6 +25,7 @@ class ConsultationResource extends JsonResource
             'meds' => $this->medications->map(fn ($m) => [
                 'id' => 'm'.$m->id, 'drug' => $m->drug, 'eye' => $m->eye, 'dose' => $m->dose,
                 'frequency' => $m->frequency, 'duration' => $m->duration, 'notes' => $m->notes ?? '',
+                'dispensed' => $m->dispensed_at !== null,
             ])->values(),
             'orders' => $this->orders->map(fn ($o) => [
                 'id' => 'o'.$o->id, 'kind' => $o->kind, 'name' => $o->name, 'eye' => $o->eye ?? '',
@@ -36,6 +37,10 @@ class ConsultationResource extends JsonResource
             'followUp' => $this->follow_up ?? '',
             'doctor' => $this->doctor?->name ?? '',
             'signedAt' => $this->signed_at?->toIso8601String(),
+            'amendments' => $this->amendments->map(fn ($a) => [
+                'at' => $a->created_at?->toIso8601String(), 'by' => $a->user?->name, 'reason' => $a->reason,
+                'originallySignedAt' => $a->originally_signed_at?->toIso8601String(),
+            ])->values(),
         ];
     }
 }

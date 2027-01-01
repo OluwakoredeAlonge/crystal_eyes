@@ -77,8 +77,11 @@
             @if ($can('view_inventory', 'manage_items', 'stock_adjustments', 'stock_reductions', 'write_off_stock'))
                 <a href="{{ route('inventory.items') }}" data-tip="Everything the clinic stocks: quantities, prices, batches and expiry dates." class="{{ $nav('inventory.items') }}"><span x-html="I('box')"></span>Items &amp; stock</a>
             @endif
-            @if ($can('count_stock', 'view_stock_movements'))
-                <a href="{{ route('inventory.daily') }}" data-tip="Count the shelves today and settle differences." class="{{ $nav('inventory.daily') }}"><span x-html="I('clipboard')"></span>Daily stock count</a>
+            @if ($can('view_stock_movements'))
+                <a href="{{ route('inventory.daily') }}" data-tip="How every item moved over the days you pick: opening, received, sold, written off and closing." class="{{ $nav('inventory.daily') }}"><span x-html="I('clipboard')"></span>Daily stock report</a>
+            @endif
+            @if ($can('see_costs'))
+                <a href="{{ route('inventory.profit') }}" data-tip="Profit for any period and what everything on the shelf is worth, in one place." class="{{ $nav('inventory.profit') }}"><span x-html="I('coins')"></span>Profit &amp; stock value</a>
             @endif
             @if ($can('view_stock_movements'))
                 <a href="{{ route('inventory.movements') }}" data-tip="The full ledger of how stock came in, went out and changed." class="{{ $nav('inventory.movements') }}"><span x-html="I('swap')"></span>Stock movements</a>

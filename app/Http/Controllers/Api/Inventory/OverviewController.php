@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Item;
 use App\Models\PurchaseOrder;
 use App\Models\Sale;
-use App\Models\StockCount;
 use App\Models\StockMovement;
 use App\Models\Vendor;
 use Illuminate\Http\JsonResponse;
@@ -42,10 +41,6 @@ class OverviewController extends Controller
         if ($u->hasAnyPermission(['manage_vendors', 'record_vendor_payments'])) {
             $out['owed'] = round(Vendor::withSum('receipts', 'total_amount')->withSum('payments', 'amount')->get()
                 ->sum(fn ($v) => (float) $v->receipts_sum_total_amount - (float) $v->payments_sum_amount), 2);
-        }
-        if ($u->hasAnyPermission(['count_stock', 'view_stock_movements'])) {
-            $count = StockCount::whereDate('count_date', today())->first();
-            $out['countToday'] = $count ? $count->status : 'not_started';
         }
         if ($u->hasPermission('view_stock_movements')) {
             $out['recent'] = StockMovement::with(['item', 'user'])->latest('id')->limit(8)->get()->map(fn ($m) => [

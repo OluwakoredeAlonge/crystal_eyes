@@ -38,7 +38,6 @@ class User extends Authenticatable
         'stock_adjustments' => ['group' => 'stock', 'label' => 'Add to stock counts', 'help' => 'Can correct stock upwards when the shelf holds more than the system says. Every change is logged with a reason.'],
         'stock_reductions' => ['group' => 'stock', 'label' => 'Remove from stock counts', 'help' => 'Can correct stock downwards. Kept separate from adding because it is how stock quietly goes missing. Every change is logged.'],
         'write_off_stock' => ['group' => 'stock', 'label' => 'Write off damaged, expired and used stock', 'help' => 'Can record broken, expired, lost, free or in-clinic use of stock, with a reason.'],
-        'count_stock' => ['group' => 'stock', 'label' => 'Do the daily stock count', 'help' => 'Can enter the physical count each day. Differences are applied to stock when the count is finalised and logged.'],
         'view_stock_movements' => ['group' => 'stock', 'label' => 'See how stock moves', 'help' => 'Can open the full movement ledger and the daily stock report: what came in, went out and why.'],
 
         'manage_vendors' => ['group' => 'purchasing', 'label' => 'Manage vendors', 'help' => 'Can add and edit suppliers, and see what is owed to them.'],

@@ -9,7 +9,6 @@ use App\Models\Patient;
 use App\Models\Sale;
 use App\Models\StockMovement;
 use App\Models\User;
-use App\Models\StockCount;
 use App\Models\Vendor;
 use App\Models\Visit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -320,26 +319,10 @@ class InventoryTest extends TestCase
 
     // ---------------------------------------------------------------- counts and reports
 
-    public function test_daily_count_applies_differences_once_and_then_locks(): void
-    {
-        $counter = $this->person(['count_stock', 'view_stock_movements']);
-        $item = $this->item();
-
-        $this->actingAs($counter)->postJson('/api/inventory/stock-count', ['lines' => [['item_id' => $item->id, 'counted_quantity' => 7]], 'finalise' => false])->assertOk();
-        $this->assertEquals(10, $item->fresh()->stock_quantity); // a draft changes nothing
-
-        $this->actingAs($counter)->postJson('/api/inventory/stock-count', ['lines' => [['item_id' => $item->id, 'counted_quantity' => 7]], 'finalise' => true])->assertOk()->assertJsonPath('variances', 1);
-        $this->assertEquals(7, $item->fresh()->stock_quantity);
-        $this->assertDatabaseHas('stock_movements', ['item_id' => $item->id, 'type' => 'count', 'quantity' => -3]);
-        $this->actingAs($counter)->postJson('/api/inventory/stock-count', ['lines' => [['item_id' => $item->id, 'counted_quantity' => 1]], 'finalise' => true])->assertStatus(409);
-        $this->assertEquals(7, $item->fresh()->stock_quantity);
-        $this->assertLedgerBalances();
-    }
-
     public function test_the_daily_report_adds_up(): void
     {
         $seller = $this->person(['make_sales']);
-        $viewer = $this->person(['count_stock', 'view_stock_movements', 'write_off_stock']);
+        $viewer = $this->person(['view_stock_movements', 'write_off_stock']);
         $this->travelTo(now()->subDays(2));
         $item = $this->item();
 
@@ -349,7 +332,13 @@ class InventoryTest extends TestCase
         $this->sell($seller, $item, 3)->assertCreated();
         $this->actingAs($viewer)->postJson("/api/inventory/items/{$item->id}/write-off", ['quantity' => 1, 'reason' => 'broken'])->assertOk();
 
-        $row = collect($this->actingAs($viewer)->getJson('/api/inventory/stock-count?date='.today()->toDateString())->json('rows'))->firstWhere('itemId', $item->id);
+        $day = today()->toDateString();
+        $report = $this->actingAs($viewer)->getJson("/api/inventory/daily-stock?from={$day}&to={$day}")->assertOk();
+        $row = collect($report->json('rows'))->firstWhere('itemId', $item->id);
+        $this->assertEquals(3, $report->json('totals.sold'));
+        // nothing is typed in any more: the old counting endpoints are gone
+        $this->actingAs($viewer)->postJson('/api/inventory/stock-count', ['lines' => []])->assertNotFound();
+        $this->actingAs($viewer)->getJson('/api/inventory/daily-stock?from=2020-01-01&to=2020-06-01')->assertStatus(422);
         $this->assertEquals(8, $row['opening']);
         $this->assertEquals(3, $row['sold']);
         $this->assertEquals(1, $row['writtenOff']);
@@ -559,7 +548,7 @@ class InventoryTest extends TestCase
 
     public function test_long_lists_come_in_pages_but_dropdowns_can_still_ask_for_everyone(): void
     {
-        $buyer = $this->person(['manage_vendors', 'view_stock_movements', 'count_stock']);
+        $buyer = $this->person(['manage_vendors', 'view_stock_movements']);
         foreach (range(1, 30) as $n) {
             Vendor::create(['name' => sprintf('Supplier %02d', $n), 'phone' => '080'.$n, 'payment_terms' => 'net14']);
         }
@@ -574,15 +563,6 @@ class InventoryTest extends TestCase
         $this->assertSame(1, $this->actingAs($buyer)->getJson('/api/inventory/vendors?page=1&q=Supplier 07')->json('meta.total'));
         // a dropdown that sends no page still gets the whole list
         $this->assertCount(30, $this->actingAs($buyer)->getJson('/api/inventory/vendors?active=1')->json('data'));
-
-        // the count history is paged the same way
-        foreach (range(1, 10) as $n) {
-            StockCount::create(['count_date' => today()->subDays($n), 'status' => 'final', 'counted_by' => $buyer->id]);
-        }
-        $h = $this->actingAs($buyer)->getJson('/api/inventory/stock-count/history?page=1')->assertOk();
-        $this->assertCount(8, $h->json('data'));
-        $this->assertSame(2, $h->json('meta.last_page'));
-        $this->assertCount(10, $this->actingAs($buyer)->getJson('/api/inventory/stock-count/history')->json('data'));
     }
 
     public function test_the_dispensing_queue_is_paged_when_asked(): void
@@ -591,5 +571,52 @@ class InventoryTest extends TestCase
         $p = $this->actingAs($pharm)->getJson('/api/inventory/dispensing?page=1')->assertOk();
         $this->assertSame(1, $p->json('meta.current_page'));
         $this->assertSame(0, $p->json('meta.total'));
+    }
+
+    public function test_profit_and_stock_value_are_worked_out_from_the_sales(): void
+    {
+        $seller = $this->person(['make_sales', 'give_discounts', 'write_off_stock']);
+        $boss = $this->person(['see_costs']);
+        $item = $this->item(); // cost 1000, price 1500, 10 on the shelf
+
+        $this->sell($seller, $item, 3)->assertCreated();                                   // revenue 4500, cost 3000
+        $this->sell($seller, $item, 2, ['discount' => 300, 'payments' => [['method' => 'cash', 'amount' => 3000]]])->assertCreated(); // revenue 2700, cost 2000
+        $this->actingAs($seller)->postJson("/api/inventory/items/{$item->id}/write-off", ['quantity' => 1, 'reason' => 'broken'])->assertOk(); // loses 1000
+
+        // sold with no cost price: kept out of profit, but shown
+        $free = Item::create(['name' => 'Mystery item', 'category' => 'other', 'unit' => 'piece', 'price' => 500]);
+        app(\App\Services\StockLedger::class)->move($free, StockMovement::OPENING, 5, 'Opening stock');
+        $this->sell($seller, $free->fresh(), 1)->assertCreated();
+
+        $d = today()->toDateString();
+        $r = $this->actingAs($boss)->getJson("/api/inventory/profit?from={$d}&to={$d}")->assertOk();
+        $this->assertEquals(7200, $r->json('profit.revenue'));
+        $this->assertEquals(5000, $r->json('profit.cost'));
+        $this->assertEquals(2200, $r->json('profit.gross'));
+        $this->assertEquals(1000, $r->json('profit.writtenOff'));
+        $this->assertEquals(1200, $r->json('profit.net'));
+        $this->assertEquals(500, $r->json('profit.uncosted'));
+        $this->assertSame(3, $r->json('profit.salesCount'));
+        $this->assertEquals(2200, collect($r->json('products'))->firstWhere('itemId', $item->id)['gross']);
+
+        // the shelf: 4 of the first item left (10 - 3 - 2 - 1), 4 of the second, which has no cost
+        $this->assertEquals(4000, $r->json('stock.costValue'));
+        $this->assertEquals(4 * 1500 + 4 * 500, $r->json('stock.retailValue'));
+        $this->assertSame(1, $r->json('stock.noCost'));
+
+        // the same lines feed the valuation table, so the two views agree
+        $v = $this->actingAs($boss)->getJson("/api/inventory/stock-valuation?from={$d}&to={$d}&q=Timolol")->assertOk();
+        $row = $v->json('data.0');
+        $this->assertEquals(4, $row['quantity']);
+        $this->assertEquals(4000, $row['costValue']);
+        $this->assertEquals(5, $row['soldUnits']);
+        $this->assertEquals(2200, $row['profit']);
+
+        // only people allowed to see costs get any of it
+        $nosy = $this->person(['make_sales', 'view_inventory']);
+        $this->actingAs($nosy)->getJson('/api/inventory/profit')->assertForbidden();
+        $this->actingAs($nosy)->getJson('/api/inventory/stock-valuation')->assertForbidden();
+        $this->actingAs($nosy)->get('/inventory/profit')->assertForbidden();
+        $this->actingAs($boss)->get('/inventory/profit')->assertOk()->assertSee('Profit &amp; stock value', false);
     }
 }

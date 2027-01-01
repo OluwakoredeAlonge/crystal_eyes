@@ -31,6 +31,7 @@ class SaveConsultationRequest extends FormRequest
             'diagnoses.*.eye' => ['required', Rule::in(['OD', 'OS', 'OU'])],
             'diagnoses.*.primary' => ['sometimes', 'boolean'],
             'meds' => ['nullable', 'array', 'max:30'],
+            'meds.*.id' => ['nullable', 'string', 'max:20'],
             'meds.*.drug' => ['required', 'string', 'max:255'],
             'meds.*.eye' => ['required', Rule::in(['OD', 'OS', 'OU', 'PO'])],
             'meds.*.dose' => ['required', 'string', 'max:255'],

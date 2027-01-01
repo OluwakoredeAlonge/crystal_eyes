@@ -4,10 +4,18 @@
 <div class="alert bad" x-show="!loading && error" x-cloak><span x-html="I('alert',16)"></span><span x-text="error"></span> <a class="btn btn-sm" href="{{ route('doctor') }}">Back to queue</a></div>
 <template x-if="visit && c">
 <div class="flex flex-col gap-4">
-  <x-emr.patient-bar><span class="badge" :class="prioClass(visit.priority)" x-show="visit.priority!=='routine'" x-text="visit.priority"></span><span class="badge b-brand" x-text="visit.type"></span><span class="badge b-ok" x-show="signed" x-text="'✓ Signed '+fmtDate(c.signedAt)"></span><span class="badge b-warn" x-show="!signed">Draft · autosaves</span></x-emr.patient-bar>
+  <x-emr.patient-bar><span class="badge" :class="prioClass(visit.priority)" x-show="visit.priority!=='routine'" x-text="visit.priority"></span><span class="badge b-brand" x-text="visit.type"></span><span class="badge b-ok" x-show="signed" x-text="'✓ Signed '+fmtDate(c.signedAt)"></span><span class="badge b-brand" x-show="signed && amendments.length" x-text="amendments.length ? 'Amended '+fmtDate(amendments[0].at) : ''"></span><span class="badge b-warn" x-show="!signed" x-text="amendments.length ? 'Reopened · autosaves' : 'Draft · autosaves'"></span></x-emr.patient-bar>
   <div class="flex items-end gap-3 flex-wrap"><div class="tabs flex-1">
     <template x-for="x in tabs" :key="x[0]"><button class="tab" :class="tab===x[0] && 'on'" @click="tab=x[0]"><span x-text="x[1]"></span><span class="dot" x-show="done(x[0])"></span></button></template>
-  </div><span class="text-xs text-slate-500 no-print pb-2" x-show="!signed" x-text="saveState"></span></div>
+  </div><span class="text-xs text-slate-500 no-print pb-2" x-show="!signed" x-text="saveState"></span>
+    <button type="button" class="btn btn-sm no-print mb-1" x-show="signed && !amendOpen" @click="amendOpen=true"><span x-html="I('edit',14)"></span>Edit consultation</button></div>
+  <div class="card no-print" x-show="signed && amendOpen" x-cloak><div class="card-b flex flex-col gap-3">
+    <div><h3 class="font-bold">Edit this consultation</h3>
+      <p class="text-sm text-slate-600">It goes back to draft so you can correct it, then you sign it again. The version you signed is kept in the amendment history.</p></div>
+    <div class="alert"  x-show="lockedMeds"><span x-html="I('alert',16)"></span><span x-text="lockedMeds + (lockedMeds===1 ? ' drug has' : ' drugs have') + ' already been dispensed. They stay locked as given out; you can still add or change the other drugs.'"></span></div>
+    <label class="lbl"><span>What are you correcting? <span class="font-normal normal-case text-slate-500">(optional)</span></span><input class="inp" maxlength="300" x-model="amendReason" placeholder="e.g. wrong eye on the diagnosis" @keydown.enter="amend()"></label>
+    <div class="flex gap-2"><button type="button" class="btn btn-primary" :disabled="amending" @click="amend()">Reopen for editing</button><button type="button" class="btn" @click="amendOpen=false">Cancel</button></div>
+  </div></div>
 
   <fieldset :disabled="signed" class="min-w-0 border-0 p-0 m-0">
 
@@ -47,7 +55,17 @@
             <label class="lbl"><span x-text="labels[k]"></span><input class="inp" x-model="c.slit[e][k]"></label>
             <div class="flex flex-wrap gap-1 items-center">
               <template x-for="pr in (R.SLIT_PRESETS[k]||[]).slice(0,6)"><button type="button" class="chip mini" @click="addFinding(c.slit[e],k,pr)" x-text="pr"></button></template>
-              <select class="chip mini !w-auto" x-show="(R.SLIT_PRESETS[k]||[]).length>6" @change="addFinding(c.slit[e],k,$event.target.value); $event.target.value=''"><option value="">more…</option><template x-for="pr in (R.SLIT_PRESETS[k]||[]).slice(6)"><option x-text="pr"></option></template></select>
+              <div class="relative" x-show="k !== 'other'" x-data="{ open: false, txt: '' }" @click.outside="open = false" @keydown.escape="open = false">
+                <button type="button" class="chip mini" :class="open && 'on'" @click="open = !open">More ▾</button>
+                <div class="more-pop" x-show="open" x-cloak>
+                  <div class="text-[11px] font-semibold text-slate-500 mb-1" x-show="(R.SLIT_PRESETS[k]||[]).length > 6">More presets</div>
+                  <div class="flex flex-wrap gap-1" x-show="(R.SLIT_PRESETS[k]||[]).length > 6"><template x-for="pr in (R.SLIT_PRESETS[k]||[]).slice(6)"><button type="button" class="chip mini" @click="k==='cdr' ? c.slit[e][k] = pr : addFinding(c.slit[e], k, pr)" x-text="pr"></button></template></div>
+                  <div class="text-[11px] font-semibold text-slate-500 mt-2 mb-1" x-show="mine('slit', k).length">Your own</div>
+                  <div class="flex flex-wrap gap-1"><template x-for="m in mine('slit', k)" :key="m"><span class="chip mini flex items-center gap-1"><button type="button" @click="k==='cdr' ? c.slit[e][k] = m : addFinding(c.slit[e], k, m)" x-text="m"></button><button type="button" class="text-slate-400 hover:text-red-600" title="Forget this one" @click="forget('slit', k, m)">×</button></span></template></div>
+                  <div class="text-[11px] font-semibold text-slate-500 mt-2 mb-1">Not in the list? Type it</div>
+                  <div class="flex gap-1"><input class="inp !py-1 text-sm" placeholder="Type your own finding…" x-model="txt" @keydown.enter.prevent="if (addCustom('slit', c.slit[e], k, txt)) txt = ''"><button type="button" class="btn btn-sm btn-primary" @click="if (addCustom('slit', c.slit[e], k, txt)) txt = ''">Add</button></div>
+                  <div class="text-[11px] text-slate-400 mt-1">It is added to the field above and kept here for next time.</div>
+                </div></div>
             </div></div></template>
         </div></template>
       </div></div>
@@ -59,7 +77,17 @@
             <label class="lbl"><span x-text="labels[k]"></span><input class="inp" x-model="c.fundus[e][k]"></label>
             <div class="flex flex-wrap gap-1 items-center">
               <template x-for="pr in (R.FUNDUS_PRESETS[k]||[]).slice(0,6)"><button type="button" class="chip mini" @click="k==='cdr' ? c.fundus[e].cdr=pr : addFinding(c.fundus[e],k,pr)" x-text="pr"></button></template>
-              <select class="chip mini !w-auto" x-show="(R.FUNDUS_PRESETS[k]||[]).length>6" @change="k==='cdr' ? c.fundus[e].cdr=$event.target.value : addFinding(c.fundus[e],k,$event.target.value); $event.target.value=''"><option value="">more…</option><template x-for="pr in (R.FUNDUS_PRESETS[k]||[]).slice(6)"><option x-text="pr"></option></template></select>
+              <div class="relative" x-show="k !== 'other'" x-data="{ open: false, txt: '' }" @click.outside="open = false" @keydown.escape="open = false">
+                <button type="button" class="chip mini" :class="open && 'on'" @click="open = !open">More ▾</button>
+                <div class="more-pop" x-show="open" x-cloak>
+                  <div class="text-[11px] font-semibold text-slate-500 mb-1" x-show="(R.FUNDUS_PRESETS[k]||[]).length > 6">More presets</div>
+                  <div class="flex flex-wrap gap-1" x-show="(R.FUNDUS_PRESETS[k]||[]).length > 6"><template x-for="pr in (R.FUNDUS_PRESETS[k]||[]).slice(6)"><button type="button" class="chip mini" @click="k==='cdr' ? c.fundus[e][k] = pr : addFinding(c.fundus[e], k, pr)" x-text="pr"></button></template></div>
+                  <div class="text-[11px] font-semibold text-slate-500 mt-2 mb-1" x-show="mine('fundus', k).length">Your own</div>
+                  <div class="flex flex-wrap gap-1"><template x-for="m in mine('fundus', k)" :key="m"><span class="chip mini flex items-center gap-1"><button type="button" @click="k==='cdr' ? c.fundus[e][k] = m : addFinding(c.fundus[e], k, m)" x-text="m"></button><button type="button" class="text-slate-400 hover:text-red-600" title="Forget this one" @click="forget('fundus', k, m)">×</button></span></template></div>
+                  <div class="text-[11px] font-semibold text-slate-500 mt-2 mb-1">Not in the list? Type it</div>
+                  <div class="flex gap-1"><input class="inp !py-1 text-sm" placeholder="Type your own finding…" x-model="txt" @keydown.enter.prevent="if (addCustom('fundus', c.fundus[e], k, txt)) txt = ''"><button type="button" class="btn btn-sm btn-primary" @click="if (addCustom('fundus', c.fundus[e], k, txt)) txt = ''">Add</button></div>
+                  <div class="text-[11px] text-slate-400 mt-1">It is added to the field above and kept here for next time.</div>
+                </div></div>
             </div></div></template>
         </div></template>
       </div>
@@ -118,12 +146,12 @@
         </div>
         <template x-for="m in allergyAlerts" :key="m.id"><div class="alert bad"><span x-html="I('alert',16)"></span><span x-text="`Allergy alert: patient is allergic to ${allergyHit(m.drug)} — review ${m.drug}.`"></span></div></template>
         <template x-for="(m,i) in c.meds" :key="m.id"><div class="grid grid-cols-2 md:grid-cols-[2fr_80px_1.4fr_1fr_1fr_40px] gap-2 items-end">
-          <label class="lbl">Drug<input class="inp" x-model="m.drug"><span class="block text-xs font-semibold mt-0.5 normal-case" :class="hint(m.drug).cls" x-text="hint(m.drug).text"></span></label>
-          <label class="lbl">Eye<select class="inp" x-model="m.eye"><option>OD</option><option>OS</option><option>OU</option><option>PO</option></select></label>
-          <label class="lbl">Dose<input class="inp" x-model="m.dose"></label>
-          <label class="lbl">Frequency<select class="inp" x-model="m.frequency"><template x-for="o in R.FREQS"><option x-text="o"></option></template></select></label>
-          <label class="lbl">Duration<select class="inp" x-model="m.duration"><template x-for="o in R.DURATIONS"><option x-text="o"></option></template></select></label>
-          <button type="button" class="btn btn-sm btn-ghost" aria-label="Remove drug" @click="c.meds.splice(i,1)" x-html="I('trash',14)"></button></div></template>
+          <label class="lbl">Drug<input class="inp" x-model="m.drug" :disabled="m.dispensed"><span class="block text-xs font-semibold mt-0.5 normal-case" :class="hint(m.drug).cls" x-text="m.dispensed ? '✓ Dispensed — locked' : hint(m.drug).text"></span></label>
+          <label class="lbl">Eye<select class="inp" x-model="m.eye" :disabled="m.dispensed"><option>OD</option><option>OS</option><option>OU</option><option>PO</option></select></label>
+          <label class="lbl">Dose<input class="inp" x-model="m.dose" :disabled="m.dispensed"></label>
+          <label class="lbl">Frequency<select class="inp" x-model="m.frequency" :disabled="m.dispensed"><template x-for="o in R.FREQS"><option x-text="o"></option></template></select></label>
+          <label class="lbl">Duration<select class="inp" x-model="m.duration" :disabled="m.dispensed"><template x-for="o in R.DURATIONS"><option x-text="o"></option></template></select></label>
+          <button type="button" class="btn btn-sm btn-ghost" :class="m.dispensed && 'invisible'" aria-label="Remove drug" @click="c.meds.splice(i,1)" x-html="I('trash',14)"></button></div></template>
       </div></div>
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <template x-for="g in [['investigation','Investigations',R.INVESTIGATIONS],['procedure','Procedures / surgery',R.PROCEDURES],['referral','Referrals',R.REFERRALS]]" :key="g[0]">
@@ -162,11 +190,13 @@
       <template x-if="c.orders.length"><div><h3 class="font-bold">Orders &amp; referrals</h3><ul class="list-disc pl-5"><template x-for="o in c.orders" :key="o.id"><li x-text="o.name+(o.eye?' ('+o.eye+')':'')+(o.urgent?' — URGENT':'')"></li></template></ul></div></template>
       <div x-show="c.counselling"><b>Instructions:</b> <span x-text="c.counselling"></span></div>
       <div><b>Follow-up:</b> <span x-text="c.followUp||'—'"></span></div>
-      <div class="text-xs text-slate-500 mt-4" x-text="c.signedAt ? `Signed electronically by ${c.doctor} on ${fmtDate(c.signedAt)}` : `Prepared by ${$store.emr.user.name} — unsigned draft`"></div>
+      <div class="text-xs text-slate-500 mt-4" x-text="c.signedAt ? `${amendments.length ? 'Amended and signed' : 'Signed electronically'} by ${c.doctor} on ${fmtDate(c.signedAt)}` : `Prepared by ${$store.emr.user.name} — ${amendments.length ? 'reopened, not yet signed again' : 'unsigned draft'}`"></div>
     </div>
   </div>
   </fieldset>
-  <div class="alert ok no-print" x-show="signed">This consultation is signed and read-only.</div>
+  <div class="alert ok no-print flex items-center gap-3" x-show="signed"><span class="flex-1">This consultation is signed and read-only.</span><button type="button" class="btn btn-sm" x-show="!amendOpen" @click="amendOpen=true; window.scrollTo({top:0,behavior:'smooth'})">Edit consultation</button></div>
+  <div class="card no-print" x-show="amendments.length"><div class="card-h"><h3>Amendment history</h3></div><div class="card-b">
+    <ul class="flex flex-col gap-2 text-sm"><template x-for="a in amendments" :key="a.at"><li><b x-text="a.by || 'A doctor'"></b> reopened it on <span x-text="fmtDateTime(a.at)"></span><span class="text-slate-500" x-show="a.originallySignedAt" x-text="' (signed '+fmtDateTime(a.originallySignedAt)+')'"></span><span x-show="a.reason">: <i x-text="a.reason"></i></span></li></template></ul></div></div>
 </div>
 </template>
 </div>

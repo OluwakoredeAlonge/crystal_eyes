@@ -28,7 +28,8 @@ Route::middleware('auth')->group(function () {
     Route::prefix('inventory')->name('inventory.')->group(function () use ($any) {
         Route::get('/', [InventoryPageController::class, 'overview'])->middleware($any)->name('overview');
         Route::get('/items', [InventoryPageController::class, 'items'])->middleware('permission:view_inventory,manage_items,stock_adjustments,stock_reductions,write_off_stock')->name('items');
-        Route::get('/daily-stock', [InventoryPageController::class, 'dailyStock'])->middleware('permission:count_stock,view_stock_movements')->name('daily');
+        Route::get('/daily-stock', [InventoryPageController::class, 'dailyStock'])->middleware('permission:view_stock_movements')->name('daily');
+        Route::get('/profit', [InventoryPageController::class, 'profit'])->middleware('permission:see_costs')->name('profit');
         Route::get('/movements', [InventoryPageController::class, 'movements'])->middleware('permission:view_stock_movements')->name('movements');
         Route::get('/sales', [InventoryPageController::class, 'sales'])->middleware('permission:view_sales_history,view_all_sales')->name('sales');
         Route::get('/sales/new', [InventoryPageController::class, 'newSale'])->middleware('permission:make_sales,dispense_prescriptions')->name('sales.new');
@@ -73,11 +74,12 @@ Route::middleware('auth')->group(function () {
         Route::put('visits/{visit}/triage', [Api\TriageController::class, 'update'])->middleware('role:nurse')->name('triage.update');
         Route::post('visits/{visit}/consult/start', [Api\ConsultationController::class, 'start'])->middleware('role:doctor')->name('consult.start');
         Route::put('visits/{visit}/consult', [Api\ConsultationController::class, 'update'])->middleware('role:doctor')->name('consult.update');
+        Route::post('visits/{visit}/consult/amend', [Api\ConsultationController::class, 'amend'])->middleware('role:doctor')->name('consult.amend');
 
         Route::prefix('inventory')->name('inventory.')->group(function () use ($any) {
             $I = 'App\\Http\\Controllers\\Api\\Inventory\\';
-            $lookup = 'permission:view_inventory,manage_items,stock_adjustments,stock_reductions,write_off_stock,count_stock,make_sales,dispense_prescriptions,manage_orders,receive_stock';
-            $lists = 'permission:view_inventory,manage_items,stock_adjustments,stock_reductions,write_off_stock,count_stock';
+            $lookup = 'permission:view_inventory,manage_items,stock_adjustments,stock_reductions,write_off_stock,make_sales,dispense_prescriptions,manage_orders,receive_stock';
+            $lists = 'permission:view_inventory,manage_items,stock_adjustments,stock_reductions,write_off_stock';
 
             Route::get('overview', [$I.'OverviewController', 'index'])->middleware($any)->name('overview');
 
@@ -93,9 +95,11 @@ Route::middleware('auth')->group(function () {
 
             Route::get('movements', [$I.'MovementController', 'index'])->middleware('permission:view_stock_movements')->name('movements');
 
-            Route::get('stock-count', [$I.'StockCountController', 'show'])->middleware('permission:count_stock,view_stock_movements')->name('count.show');
-            Route::get('stock-count/history', [$I.'StockCountController', 'history'])->middleware('permission:count_stock,view_stock_movements')->name('count.history');
-            Route::post('stock-count', [$I.'StockCountController', 'save'])->middleware('permission:count_stock')->name('count.save');
+            Route::get('daily-stock', [$I.'DailyStockController', 'index'])->middleware('permission:view_stock_movements')->name('daily');
+
+            // Profit and what the shelf is worth: the same people who may see costs.
+            Route::get('profit', [$I.'ProfitStockController', 'index'])->middleware('permission:see_costs')->name('profit');
+            Route::get('stock-valuation', [$I.'ProfitStockController', 'valuation'])->middleware('permission:see_costs')->name('valuation');
 
             Route::get('vendors', [$I.'VendorController', 'index'])->middleware('permission:manage_vendors,record_vendor_payments,manage_orders,receive_stock')->name('vendors.index');
             Route::post('vendors', [$I.'VendorController', 'store'])->middleware('permission:manage_vendors')->name('vendors.store');

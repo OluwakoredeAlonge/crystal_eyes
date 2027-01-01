@@ -12,6 +12,7 @@ window.fmtDateTime = (d) => (d ? `${fmtDate(d)} ${fmtTime(d)}` : '—')
 window.methodLabel = (m) => window.EMR.inv.methods[m] || (m ? m[0].toUpperCase() + m.slice(1) : '')
 window.categoryLabel = (c) => window.EMR.inv.categories[c] || c
 const today = () => window.EMR.today
+const monthStart = () => today().slice(0, 8) + '01'
 const daysAgo = (n) => { const d = new Date(today() + 'T00:00:00'); d.setDate(d.getDate() - n); return d.toLocaleDateString('en-CA') }
 
 export function registerInventory(Alpine) {
@@ -84,60 +85,78 @@ export function registerInventory(Alpine) {
     },
   }))
 
-  // ------------------------------------------------------------------ daily stock count + report
+  // ------------------------------------------------------------------ daily stock report (automatic: nothing is typed in)
+  const PERIODS = [['Today', 0, 0], ['Yesterday', 1, 1], ['Last 7 days', 6, 0], ['Last 30 days', 29, 0]]
   Alpine.data('dailyStock', () => ({
-    date: today(), category: '', q: '', d: null, loading: true, counts: {}, note: '', busy: false, history: [], hmeta: { current_page: 1, last_page: 1, total: 0 }, page: 1, size: 40, errors: [],
+    from: daysAgo(6), to: today(), category: '', q: '', moved: false, d: null, loading: true, page: 1, size: 40, periods: PERIODS, errors: [],
     init() {
       this.load()
-      this.loadHistory()
-      ;['date', 'category'].forEach((k) => this.$watch(k, () => { this.page = 1; this.load() }))
+      ;['from', 'to', 'category', 'moved'].forEach((k) => this.$watch(k, () => { this.page = 1; if (k !== 'moved') this.load() }))
       this.$watch('q', debounce(() => { this.page = 1; this.load() }))
     },
-    get pmeta() { const n = this.d?.rows.length || 0; return { current_page: this.page, last_page: Math.max(1, Math.ceil(n / this.size)), total: n } },
-    get pageRows() {
-      const last = this.pmeta.last_page
-      if (this.page > last) this.page = last
-      return (this.d?.rows || []).slice((this.page - 1) * this.size, this.page * this.size)
-    },
-    get canCount() { return can('count_stock') && this.d?.isToday && this.d?.count?.status !== 'final' },
-    get final() { return this.d?.count?.status === 'final' },
     async load() {
-      if (!this.date) return
-      const r = await run(() => api('GET', '/api/inventory/stock-count?' + qs({ date: this.date, category: this.category, q: this.q })))
-      if (r) {
-        // Keep anything typed but unsaved while filtering; otherwise start from what was saved.
-        for (const row of r.rows) if (row.counted != null && this.counts[row.itemId] === undefined) this.counts[row.itemId] = row.counted
-        this.d = r
-        if (r.count?.note != null && !this.note) this.note = r.count.note
-      }
+      if (!this.from || !this.to) return
+      this.errors = []
+      try {
+        this.d = await api('GET', '/api/inventory/daily-stock?' + qs({ from: this.from, to: this.to, category: this.category, q: this.q }))
+      } catch (e) { this.errors = e.all || [e.message] }
       this.loading = false
     },
-    async loadHistory(page = 1) {
-      const r = await run(() => api('GET', '/api/inventory/stock-count/history?' + qs({ page })))
-      if (r) { this.history = r.data; this.hmeta = r.meta }
+    pick(p) { this.to = daysAgo(p[2]); this.from = daysAgo(p[1]) },
+    isPick(p) { const hit = this.periods.find((x) => this.from === daysAgo(x[1]) && this.to === daysAgo(x[2])); return hit === p },
+    get rows() { return (this.d?.rows || []).filter((r) => !this.moved || r.received || r.sold || r.returned || r.writtenOff || r.adjusted) },
+    get pmeta() { return { current_page: this.page, last_page: Math.max(1, Math.ceil(this.rows.length / this.size)), total: this.rows.length } },
+    get pageRows() {
+      if (this.page > this.pmeta.last_page) this.page = this.pmeta.last_page
+      return this.rows.slice((this.page - 1) * this.size, this.page * this.size)
     },
-    shift(n) { const d = new Date(this.date + 'T00:00:00'); d.setDate(d.getDate() + n); const v = d.toLocaleDateString('en-CA'); if (v <= today()) this.date = v },
-    shown(r) { return this.final || !this.d.isToday ? r.counted : this.counts[r.itemId] },
-    variance(r) {
-      if (this.final || !this.d.isToday) return r.variance
-      const c = this.counts[r.itemId]
-      return c === '' || c == null ? null : round2(Number(c) - r.closing)
+    get label() { return this.from === this.to ? fmtDate(this.from) : fmtDate(this.from) + ' to ' + fmtDate(this.to) },
+  }))
+
+  // ------------------------------------------------------------------ profit and the value of the shelf, in one place
+  Alpine.data('profitStock', () => ({
+    tab: 'profit', from: monthStart(), to: today(), d: null, loading: true, errors: [], by: 'products', pq: '', ppage: 1, psize: 12,
+    vrows: [], vmeta: { current_page: 1, last_page: 1, total: 0 }, vq: '', vcat: '', vsort: 'costValue', vdir: 'desc',
+    init() {
+      this.load()
+      ;['from', 'to'].forEach((k) => this.$watch(k, () => { this.ppage = 1; this.load() }))
+      this.$watch('pq', () => { this.ppage = 1 })
+      this.$watch('vq', debounce(() => this.loadValuation(1)))
+      this.$watch('vcat', () => this.loadValuation(1))
+      if (location.hash === '#stock') this.tab = 'stock'
+      this.$watch('tab', (t) => { history.replaceState(null, '', t === 'stock' ? '#stock' : location.pathname); if (t === 'stock' && !this.vrows.length) this.loadValuation(1) })
     },
-    get entered() { return Object.values(this.counts).filter((v) => v !== '' && v != null).length },
-    get shortages() { return (this.d?.rows || []).filter((r) => (this.variance(r) ?? 0) < -0.001).length },
-    get surpluses() { return (this.d?.rows || []).filter((r) => (this.variance(r) ?? 0) > 0.001).length },
-    fillExpected() { for (const r of this.d.rows) if (this.counts[r.itemId] === undefined || this.counts[r.itemId] === '') this.counts[r.itemId] = r.closing },
-    async save(finalise) {
-      if (finalise && !confirm(`Finalise today's count? ${this.shortages + this.surpluses} difference(s) will be applied to stock and cannot be undone.`)) return
-      this.busy = true; this.errors = []
-      const lines = Object.entries(this.counts).filter(([, v]) => v !== '' && v != null).map(([id, v]) => ({ item_id: Number(id), counted_quantity: Number(v) }))
+    async load() {
+      if (!this.from || !this.to) return
+      this.errors = []
+      try { this.d = await api('GET', '/api/inventory/profit?' + qs({ from: this.from, to: this.to })) } catch (e) { this.errors = e.all || [e.message] }
+      this.loading = false
+      this.loadValuation(1)
+    },
+    async loadValuation(page = 1) {
       try {
-        await api('POST', '/api/inventory/stock-count', { lines, note: this.note || null, finalise })
-        notify(finalise ? 'Stock count finalised – stock updated' : 'Count saved as draft')
-        this.counts = {}; await this.load(); this.loadHistory()
-      } catch (e) { this.errors = e.all || [e.message] } finally { this.busy = false }
+        const r = await api('GET', '/api/inventory/stock-valuation?' + qs({ from: this.from, to: this.to, q: this.vq, category: this.vcat, sort: this.vsort, dir: this.vdir, page }))
+        this.vrows = r.data; this.vmeta = r.meta
+      } catch { /* the summary above still works */ }
     },
-    tot(k) { return round2((this.d?.rows || []).reduce((a, r) => a + r[k], 0)) },
+    sortBy(k) { this.vdir = this.vsort === k && this.vdir === 'desc' ? 'asc' : 'desc'; this.vsort = k; this.loadValuation(1) },
+    arrow(k) { return this.vsort === k ? (this.vdir === 'desc' ? ' ↓' : ' ↑') : '' },
+    periods: [['Today', () => [today(), today()]], ['Last 7 days', () => [daysAgo(6), today()]], ['Last 30 days', () => [daysAgo(29), today()]], ['This month', () => [monthStart(), today()]], ['This year', () => [today().slice(0, 4) + '-01-01', today()]]],
+    pick(p) { [this.from, this.to] = p[1]() },
+    isPick(p) { const hit = this.periods.find((x) => { const [f, t] = x[1](); return this.from === f && this.to === t }); return hit === p },
+    get p() { return this.d?.profit || {} },
+    get s() { return this.d?.stock || {} },
+    get list() {
+      const q = this.pq.trim().toLowerCase()
+      const src = this.by === 'products' ? (this.d?.products || []) : (this.d?.categories || [])
+      return src.filter((r) => !q || (r.name || categoryLabel(r.category)).toLowerCase().includes(q))
+    },
+    get pmeta() { return { current_page: this.ppage, last_page: Math.max(1, Math.ceil(this.list.length / this.psize)), total: this.list.length } },
+    get listPage() { if (this.ppage > this.pmeta.last_page) this.ppage = this.pmeta.last_page; return this.list.slice((this.ppage - 1) * this.psize, this.ppage * this.psize) },
+    get maxDay() { return Math.max(1, ...(this.d?.days || []).map((x) => x.revenue)) },
+    pct(n) { return n == null ? '–' : n + '%' },
+    share(v) { const t = this.s.costValue || 0; return t > 0 ? Math.round((v / t) * 100) : 0 },
+    setBy(v) { this.by = v; this.ppage = 1 },
   }))
 
   // ------------------------------------------------------------------ stock movements

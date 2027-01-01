@@ -51,4 +51,9 @@ class Consultation extends Model
     {
         return $this->hasMany(ClinicalOrder::class)->orderBy('position');
     }
+
+    public function amendments(): HasMany
+    {
+        return $this->hasMany(ConsultationAmendment::class)->latest('id');
+    }
 }

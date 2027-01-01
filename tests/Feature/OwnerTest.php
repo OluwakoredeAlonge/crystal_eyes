@@ -181,7 +181,7 @@ class OwnerTest extends TestCase
         $owner = $this->owner();
         $page = $this->actingAs($owner)->get('/overview')->assertOk();
         foreach (['Dashboard', 'Nursing station', 'Consultation room', 'Register / check-in', 'Appointments', 'Patients', 'Visit history', 'Inventory overview', 'New sale', 'Dispensing',
-            'Sales history', 'Items &amp; stock', 'Daily stock count', 'Stock movements', 'Purchase orders', 'Vendors', 'Staff &amp; access', 'Permissions by person'] as $menu) {
+            'Sales history', 'Items &amp; stock', 'Daily stock report', 'Profit &amp; stock value', 'Stock movements', 'Purchase orders', 'Vendors', 'Staff &amp; access', 'Permissions by person'] as $menu) {
             $page->assertSee($menu, false);
         }
         // the sidebar link sits on the owner's pages

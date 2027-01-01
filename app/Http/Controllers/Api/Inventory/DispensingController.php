@@ -20,7 +20,7 @@ class DispensingController extends Controller
     {
         $query = Consultation::query()->whereNotNull('signed_at')->where('signed_at', '>=', now()->subDays(14))
             ->whereHas('medications', fn ($q) => $q->whereNull('dispensed_at'))
-            ->with(['visit.patient', 'doctor', 'medications'])->latest('signed_at');
+            ->with(['visit.patient', 'doctor', 'medications', 'amendments'])->latest('signed_at');
 
         $items = Item::where('is_active', true)->where('is_dispensable', true)->get();
 
@@ -38,7 +38,7 @@ class DispensingController extends Controller
 
     public function show(int $visitId): JsonResponse
     {
-        $c = Consultation::where('visit_id', $visitId)->whereNotNull('signed_at')->with(['visit.patient', 'doctor', 'medications'])->firstOrFail();
+        $c = Consultation::where('visit_id', $visitId)->whereNotNull('signed_at')->with(['visit.patient', 'doctor', 'medications', 'amendments'])->firstOrFail();
         $items = Item::where('is_active', true)->where('is_dispensable', true)->get();
 
         return response()->json(['data' => $this->format($c, $items)]);
@@ -51,6 +51,7 @@ class DispensingController extends Controller
         return [
             'visitId' => $c->visit_id,
             'signedAt' => $c->signed_at->toIso8601String(),
+            'amendedAt' => $c->amendments->first()?->created_at?->toIso8601String(),
             'doctor' => $c->doctor?->name,
             'patient' => ['id' => $patient->id, 'name' => $patient->name, 'mrn' => $patient->mrn, 'allergies' => $patient->allergies ?? []],
             'medications' => $c->medications->map(fn (MedicationOrder $m) => [

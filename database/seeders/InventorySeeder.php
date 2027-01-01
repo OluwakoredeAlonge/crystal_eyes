@@ -7,7 +7,6 @@ use App\Models\Item;
 use App\Models\Patient;
 use App\Models\PurchaseOrder;
 use App\Models\Sale;
-use App\Models\StockCount;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Models\Vendor;
@@ -44,7 +43,7 @@ class InventorySeeder extends Seeder
 
         // What each person may do. Nobody has anything until it is granted.
         $grace->grantOnly(['view_inventory', 'make_sales', 'view_sales_history', 'reprint_receipts', 'dispense_prescriptions']);
-        $amaka->grantOnly(['view_inventory', 'write_off_stock', 'count_stock', 'view_stock_movements']);
+        $amaka->grantOnly(['view_inventory', 'write_off_stock', 'view_stock_movements']);
         User::where('email', 'david@crystaleye.test')->first()?->grantOnly(['view_inventory']);
         User::where('email', 'ngozi@crystaleye.test')->first()?->grantOnly(['view_inventory', 'view_stock_movements']);
 
@@ -144,19 +143,6 @@ class InventorySeeder extends Seeder
             if ($d === 2) {
                 $this->at($day->copy()->setTime(11, 0), $amaka);
                 $this->writeOff($ledger, 'Fluorescein', 1, 'Used in clinic (procedure, sample)');
-            }
-            if ($d === 1) {
-                // A finalised stock count at the end of yesterday, with one shortage.
-            $this->at($day->copy()->setTime(18, 0), $amaka);
-            $count = StockCount::create(['count_date' => $this->base->subDay()->toDateString(), 'status' => 'final', 'counted_by' => $amaka->id, 'finalised_at' => now(), 'note' => 'End of day count']);
-            foreach (Item::where('is_active', true)->orderBy('id')->limit(10)->get() as $k => $item) {
-                $expected = $item->stock_quantity;
-                $variance = $k === 3 && $expected >= 1 ? -1.0 : 0.0;
-                if ($variance != 0) {
-                    $ledger->move($item, StockMovement::COUNT, $variance, 'Daily stock count', $count, null, 'Shortage');
-                }
-                $count->lines()->create(['item_id' => $item->id, 'expected_quantity' => $expected, 'counted_quantity' => $expected + $variance, 'variance' => $variance]);
-            }
             }
         }
 

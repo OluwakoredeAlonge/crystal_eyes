@@ -96,6 +96,9 @@ fieldset:disabled .btn:not(.keep), fieldset:disabled .chip { opacity: .6; pointe
 @media print { .side, .topbar, .pbar, .no-print, .tabs { display: none !important } body { background: #fff } .card { border: 0 } }
 }
 
+/* examination: the "More" panel beside the finding chips */
+.more-pop { position: absolute; z-index: 30; left: 0; top: calc(100% + 4px); width: 300px; max-width: 80vw; background: #fff; border: 1px solid #cdd5df; border-radius: 10px; box-shadow: 0 10px 30px rgba(15, 23, 42, .15); padding: 10px }
+
 /* owner Overview cards */
 .ov-card { display: block; color: inherit; transition: border-color .12s ease, box-shadow .12s ease, transform .08s ease }
 a.ov-card:hover { border-color: #0f766e; box-shadow: 0 6px 18px rgba(15, 118, 110, .12); transform: translateY(-1px) }

@@ -25,6 +25,11 @@ class InventoryPageController extends Controller
         return view('pages.inventory.daily-stock');
     }
 
+    public function profit(): View
+    {
+        return view('pages.inventory.profit');
+    }
+
     public function movements(): View
     {
         return view('pages.inventory.movements');

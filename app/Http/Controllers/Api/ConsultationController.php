@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SaveConsultationRequest;
 use App\Http\Resources\ConsultationResource;
 use App\Models\Consultation;
+use App\Models\ConsultationAmendment;
 use App\Models\Visit;
 use App\Support\Audit;
 use Illuminate\Http\JsonResponse;
@@ -64,9 +65,15 @@ class ConsultationController extends Controller
             foreach (array_values($d['diagnoses'] ?? []) as $i => $x) {
                 $consult->diagnoses()->create(['code' => $x['code'], 'label' => $x['label'], 'eye' => $x['eye'], 'is_primary' => (bool) ($x['primary'] ?? false), 'position' => $i]);
             }
-            $consult->medications()->delete();
-            foreach (array_values($d['meds'] ?? []) as $i => $x) {
-                $consult->medications()->create(['drug' => $x['drug'], 'eye' => $x['eye'], 'dose' => $x['dose'], 'frequency' => $x['frequency'], 'duration' => $x['duration'], 'notes' => $x['notes'] ?? null, 'position' => $i]);
+            // Drugs already dispensed are part of a sale and stock movement: they stay exactly as given out, whatever the form sends.
+            $dispensed = $consult->medications()->whereNotNull('dispensed_at')->pluck('id')->all();
+            $consult->medications()->whereNull('dispensed_at')->delete();
+            $next = $dispensed ? ((int) $consult->medications()->max('position')) + 1 : 0;
+            foreach (array_values($d['meds'] ?? []) as $x) {
+                if (preg_match('/^m(\d+)$/', (string) ($x['id'] ?? ''), $hit) && in_array((int) $hit[1], $dispensed, true)) {
+                    continue;
+                }
+                $consult->medications()->create(['drug' => $x['drug'], 'eye' => $x['eye'], 'dose' => $x['dose'], 'frequency' => $x['frequency'], 'duration' => $x['duration'], 'notes' => $x['notes'] ?? null, 'position' => $next++]);
             }
             $consult->orders()->delete();
             foreach (array_values($d['orders'] ?? []) as $i => $x) {
@@ -76,7 +83,7 @@ class ConsultationController extends Controller
             if ($finish) {
                 $consult->signed_at = now();
                 $visit->update(['status' => 'completed']);
-                Audit::log('consult.sign', $visit);
+                Audit::log($consult->amendments()->exists() ? 'consult.resign' : 'consult.sign', $visit);
             }
             $consult->save();
 
@@ -84,5 +91,39 @@ class ConsultationController extends Controller
         });
 
         return (new ConsultationResource($consult->load(['doctor', 'diagnoses', 'medications', 'orders'])))->response()->setStatusCode(200);
+    }
+
+    /**
+     * A doctor reopens a signed consultation to correct it. The signed version is kept as a snapshot, the consultation goes back
+     * to draft and the patient back to "in consultation" until it is signed again. Any doctor may do this; the reason is optional.
+     */
+    public function amend(Request $request, Visit $visit): JsonResponse
+    {
+        $data = $request->validate(['reason' => ['nullable', 'string', 'max:300']]);
+
+        $consult = DB::transaction(function () use ($visit, $data, $request) {
+            $visit = Visit::lockForUpdate()->findOrFail($visit->id);
+            $consult = Consultation::where('visit_id', $visit->id)->lockForUpdate()->first();
+            abort_if(! $consult || ! $consult->isSigned(), 409, 'Only a signed consultation can be reopened.');
+
+            $snapshot = (new ConsultationResource($consult->load(['doctor', 'diagnoses', 'medications', 'orders'])))->resolve();
+            unset($snapshot['amendments']);
+
+            ConsultationAmendment::create([
+                'consultation_id' => $consult->id,
+                'user_id' => $request->user()->id,
+                'reason' => filled($data['reason'] ?? null) ? trim($data['reason']) : null,
+                'originally_signed_at' => $consult->signed_at,
+                'snapshot' => $snapshot,
+            ]);
+
+            $consult->forceFill(['signed_at' => null, 'doctor_id' => $request->user()->id])->save();
+            $visit->update(['status' => 'in-consult']);
+            Audit::log('consult.amend', $visit, array_filter(['reason' => $data['reason'] ?? null]));
+
+            return $consult;
+        });
+
+        return (new ConsultationResource($consult->fresh(['doctor', 'diagnoses', 'medications', 'orders'])))->response()->setStatusCode(200);
     }
 }

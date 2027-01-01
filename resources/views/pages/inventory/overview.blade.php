@@ -16,8 +16,6 @@
       <div class="card" x-show="d.today"><div class="text-xs text-slate-500" x-text="d.today?.scope === 'everybody' ? 'Sales today (everybody)' : 'Your sales today'"></div><div class="text-2xl font-bold" x-text="money(d.today?.total)"></div><div class="text-sm text-slate-500" x-text="d.today?.sales + ' sale(s)'"></div></div>
       <a class="card block hover:border-teal-500" x-show="d.openOrders !== undefined" href="{{ route('inventory.orders') }}"><div class="text-xs text-slate-500">Orders awaiting delivery</div><div class="text-2xl font-bold" x-text="d.openOrders"></div></a>
       <a class="card block hover:border-teal-500" x-show="d.owed !== undefined" href="{{ route('inventory.vendors') }}"><div class="text-xs text-slate-500">Owed to vendors</div><div class="text-2xl font-bold" :class="d.owed > 0 ? 'text-amber-700' : ''" x-text="money(d.owed)"></div></a>
-      <a class="card block hover:border-teal-500" x-show="d.countToday" href="{{ route('inventory.daily') }}"><div class="text-xs text-slate-500">Today's stock count</div>
-        <div class="text-lg font-bold" x-text="{not_started:'Not started', draft:'In progress', final:'Finalised'}[d.countToday]"></div></a>
     </div>
 
     <div class="grid gap-4 lg:grid-cols-2">

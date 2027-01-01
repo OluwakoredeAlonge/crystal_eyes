@@ -139,6 +139,57 @@ class EmrWorkflowTest extends TestCase
         $this->assertDatabaseHas('activity_logs', ['action' => 'consult.sign', 'subject_id' => $v->id]);
     }
 
+    public function test_a_doctor_can_reopen_and_correct_a_signed_consultation_but_dispensed_drugs_stay_locked(): void
+    {
+        $doctor = $this->staff('doctor');
+        $colleague = $this->staff('doctor');
+        $v = $this->visit('ready', $doctor);
+        $this->actingAs($doctor)->postJson("/api/visits/{$v->id}/consult/start")->assertOk();
+
+        $dx = [['code' => 'H25.1', 'label' => 'Nuclear cataract', 'eye' => 'OU', 'primary' => true]];
+        $drug = fn (string $name) => ['drug' => $name, 'eye' => 'OU', 'dose' => '1 drop', 'frequency' => 'BD', 'duration' => '7 days'];
+        $signed = ['hpi' => 'Original', 'diagnoses' => $dx, 'meds' => [$drug('Timolol 0.5%')], 'finish' => true, 'followUp' => '1 month'];
+
+        // an unsigned consultation cannot be "reopened", and only doctors can reopen
+        $this->actingAs($doctor)->postJson("/api/visits/{$v->id}/consult/amend")->assertStatus(409);
+        $this->actingAs($doctor)->putJson("/api/visits/{$v->id}/consult", $signed)->assertOk();
+        $this->actingAs($this->staff('nurse'))->postJson("/api/visits/{$v->id}/consult/amend")->assertForbidden();
+
+        // the drug was handed out before the doctor noticed the mistake
+        $given = $v->consultation->medications()->first();
+        $given->forceFill(['dispensed_at' => now()])->save();
+
+        // any doctor may reopen it; the reason is optional, the signed version is kept
+        $this->actingAs($colleague)->postJson("/api/visits/{$v->id}/consult/amend", ['reason' => 'Wrong eye on diagnosis'])
+            ->assertOk()->assertJsonPath('data.signedAt', null)->assertJsonPath('data.amendments.0.reason', 'Wrong eye on diagnosis')
+            ->assertJsonPath('data.meds.0.dispensed', true);
+        $this->assertSame('in-consult', $v->refresh()->status);
+        $this->assertDatabaseHas('consultation_amendments', ['consultation_id' => $v->consultation->id, 'user_id' => $colleague->id]);
+        $this->assertSame('Original', $v->consultation->amendments()->first()->snapshot['hpi']);
+        $this->assertDatabaseHas('activity_logs', ['action' => 'consult.amend', 'subject_id' => $v->id]);
+
+        // while it is a draft the pharmacy does not see it
+        $this->assertNull($v->consultation->refresh()->signed_at);
+
+        // correct it: the dispensed drug cannot be changed or dropped, the new drug is added
+        $fix = ['hpi' => 'Corrected', 'diagnoses' => [['code' => 'H25.1', 'label' => 'Nuclear cataract', 'eye' => 'OD', 'primary' => true]],
+            'meds' => [['id' => 'm'.$given->id] + $drug('TAMPERED'), $drug('Brimonidine 0.2%')], 'finish' => true, 'followUp' => '1 month'];
+        $this->actingAs($colleague)->putJson("/api/visits/{$v->id}/consult", $fix)->assertOk();
+
+        $meds = $v->consultation->refresh()->medications;
+        $this->assertSame(['Timolol 0.5%', 'Brimonidine 0.2%'], $meds->pluck('drug')->all());
+        $this->assertNotNull($meds[0]->dispensed_at);
+        $this->assertNull($meds[1]->dispensed_at);
+        $this->assertSame('Corrected', $v->consultation->hpi);
+        $this->assertSame('OD', $v->consultation->diagnoses->first()->eye);
+        $this->assertSame('completed', $v->refresh()->status);
+        $this->assertNotNull($v->consultation->signed_at);
+        $this->assertDatabaseHas('activity_logs', ['action' => 'consult.resign', 'subject_id' => $v->id]);
+
+        // signed again means locked again
+        $this->actingAs($doctor)->putJson("/api/visits/{$v->id}/consult", ['hpi' => 'tampered'])->assertStatus(409);
+    }
+
     public function test_cannot_start_consultation_before_triage_is_complete(): void
     {
         $v = $this->visit('waiting');

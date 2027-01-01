@@ -8,7 +8,6 @@ use App\Models\Item;
 use App\Models\Patient;
 use App\Models\PurchaseOrder;
 use App\Models\Sale;
-use App\Models\StockCount;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Models\Vendor;
@@ -30,7 +29,6 @@ class ClinicOverviewController extends Controller
         $salesMonth = Sale::where('created_at', '>=', $today->copy()->startOfMonth());
         $owed = Vendor::withSum('receipts', 'total_amount')->withSum('payments', 'amount')->get()
             ->sum(fn ($v) => (float) $v->receipts_sum_total_amount - (float) $v->payments_sum_amount);
-        $count = StockCount::whereDate('count_date', $today)->first();
         $staff = User::where('is_active', true);
 
         return response()->json(['cards' => [
@@ -48,7 +46,8 @@ class ClinicOverviewController extends Controller
                 ->whereHas('medications', fn ($q) => $q->whereNull('dispensed_at'))->count(), 'stats' => [['Prescriptions waiting', $waiting]]],
             'sales' => ['stats' => [['Sales this month', (clone $salesMonth)->count()], ['Worth', $money((clone $salesMonth)->sum('total'))]]],
             'items' => ['stats' => [['Out of stock', $items->filter->isOut()->count()], ['Expiring soon', $items->filter->expiresSoon()->count()]]],
-            'daily' => ['stats' => [["Today's count", match ($count?->status) { 'final' => 'Finalised', null => 'Not started', default => 'In progress' }]]],
+            'daily' => ['stats' => [['Items that moved today', StockMovement::whereDate('created_at', $today)->distinct('item_id')->count('item_id')]]],
+            'profit' => ['stats' => [['Stock at cost', $money($items->sum(fn ($i) => (float) $i->stock_quantity * (float) ($i->cost_price ?? 0)))], ['Stock at selling price', $money($items->sum(fn ($i) => (float) $i->stock_quantity * (float) $i->price))]]],
             'movements' => ['stats' => [['Movements today', StockMovement::whereDate('created_at', $today)->count()]]],
             'orders' => ['stats' => [['Open orders', PurchaseOrder::whereIn('status', [PurchaseOrder::ORDERED, PurchaseOrder::PARTIAL])->count()]]],
             'vendors' => ['stats' => [['Vendors', Vendor::where('is_active', true)->count()], ['Owed to them', $money($owed)]]],
