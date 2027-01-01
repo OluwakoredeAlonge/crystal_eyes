@@ -31,6 +31,9 @@ class DemoSeeder extends Seeder
             ]);
         }
 
+        // In the demo clinic Dr. Ngozi is the owner (in a real clinic the owner registers on first visit).
+        $this->users['ngozi@crystaleye.test']->forceFill(['is_owner' => true, 'owner_slot' => 1])->save();
+
         $p = $this->patients();
         $nurse = $this->users['amaka@crystaleye.test'];
         $ngozi = $this->users['ngozi@crystaleye.test'];

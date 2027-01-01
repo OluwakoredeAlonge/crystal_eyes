@@ -21,21 +21,18 @@ Open http://127.0.0.1:8000 and sign in.
 | Role | Email |
 | --- | --- |
 | Nurse | amaka@crystaleye.test, david@crystaleye.test |
-| Doctor | ngozi@crystaleye.test, samuel@crystaleye.test |
+| Doctor (ngozi is the clinic **owner**) | ngozi@crystaleye.test, samuel@crystaleye.test |
 | Front desk | grace@crystaleye.test |
-| Administrator (clinic owner) | admin@crystaleye.test |
+| Clinic manager (non-clinical, full inventory access) | admin@crystaleye.test |
 
 The demo seeder refuses to run in production. **Never seed these accounts on a real server.**
 
-### Creating real staff
+### Owner, staff and passwords
 
-Public registration is switched off. Create accounts from the command line:
-
-```powershell
-php artisan emr:user
-```
-
-Roles are `nurse`, `doctor`, `frontdesk` (default, least privilege) and `admin`. Passwords need at least 10 characters.
+- **First run:** open the app. With no users yet, every address leads to **Set up your clinic**, where the owner (a doctor) registers. Once that account exists, `/register` only redirects to the login page. There is exactly one owner: the database enforces it.
+- **The owner** can do everything in inventory, sales and purchasing without ticking anything, and alone has the **Administration** menu: **Staff & access** (add people, edit role and title, tick their inventory permissions, switch accounts off or on) and **Permissions by person**. The dashboard has shortcuts to add a product or staff member.
+- **New staff and password resets** get a generated one-time password, shown once to the owner. The person is forced to choose their own password at first sign-in; a reset also signs them out everywhere. Accounts are switched off rather than deleted so that the records they made keep their author.
+- **Recovery and scripting:** `php artisan emr:user` creates an account from the command line, and `php artisan emr:make-owner someone@example.com` makes an existing doctor the owner of a clinic that has none (for example after upgrading).
 
 ## How it works
 

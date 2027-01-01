@@ -14,9 +14,10 @@ class AuthenticatedSessionController extends Controller
     /**
      * Display the login view.
      */
-    public function create(): View
+    public function create(): View|RedirectResponse
     {
-        return view('auth.login');
+        // Nobody has registered yet: the first visit is the owner's set-up, not a login.
+        return \App\Models\User::exists() ? view('auth.login') : redirect()->route('register');
     }
 
     /**

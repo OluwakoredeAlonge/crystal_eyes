@@ -11,7 +11,8 @@
         window.EMR = {{ \Illuminate\Support\Js::from([
             'user' => ['id' => $u->id, 'name' => $u->name, 'role' => $u->role, 'title' => $u->title],
             'today' => now()->toDateString(),
-            'can' => $u->isAdmin() ? array_keys(\App\Models\User::PERMISSIONS) : array_values(array_intersect(array_keys(\App\Models\User::PERMISSIONS), (array) $u->permissions)),
+            'isOwner' => $u->isOwner(),
+            'can' => $u->hasFullAccess() ? array_keys(\App\Models\User::PERMISSIONS) : array_values(array_intersect(array_keys(\App\Models\User::PERMISSIONS), (array) $u->permissions)),
             'inv' => [
                 'currency' => config('inventory.currency'), 'categories' => config('inventory.categories'), 'units' => config('inventory.units'),
                 'writeOffReasons' => config('inventory.write_off_reasons'), 'methods' => config('inventory.payment_methods'), 'terms' => config('inventory.vendor_terms'),
@@ -85,9 +86,12 @@
             @if ($can('manage_vendors', 'record_vendor_payments', 'manage_orders'))
                 <a href="{{ route('inventory.vendors') }}" class="{{ $nav('inventory.vendors') }}"><span x-html="I('users')"></span>Vendors</a>
             @endif
-            @if ($u->isAdmin())
-                <a href="{{ route('inventory.permissions') }}" class="{{ $nav('inventory.permissions') }}"><span x-html="I('shield')"></span>Staff permissions</a>
-            @endif
+        @endif
+
+        @if ($u->isOwner())
+            <div class="text-[11px] uppercase tracking-widest text-teal-300/60 px-2.5 pt-3 pb-1">Administration</div>
+            <a href="{{ route('staff') }}" class="{{ $nav('staff') }}"><span x-html="I('users')"></span>Staff &amp; access</a>
+            <a href="{{ route('inventory.permissions') }}" class="{{ $nav('inventory.permissions') }}"><span x-html="I('shield')"></span>Permissions by person</a>
         @endif
 
         <div class="mt-auto border-t border-teal-900 pt-3 text-[13px]">

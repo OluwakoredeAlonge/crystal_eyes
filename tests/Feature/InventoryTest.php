@@ -91,9 +91,12 @@ class InventoryTest extends TestCase
         $this->assertLedgerBalances();
     }
 
-    public function test_only_an_administrator_can_change_permissions_and_it_is_audited(): void
+    public function test_only_the_owner_can_change_permissions_and_it_is_audited(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
+        $admin = User::factory()->create(['role' => 'doctor']);
+        $admin->forceFill(['is_owner' => true, 'owner_slot' => 1])->save();
+        $manager = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($manager)->putJson('/api/inventory/permissions/'.$manager->id, ['permissions' => []])->assertForbidden();
         $staff = $this->person();
         $this->actingAs($staff)->putJson("/api/inventory/permissions/{$staff->id}", ['permissions' => ['make_sales']])->assertForbidden();
 

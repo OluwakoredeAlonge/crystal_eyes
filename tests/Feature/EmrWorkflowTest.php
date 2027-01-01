@@ -42,9 +42,12 @@ class EmrWorkflowTest extends TestCase
         $this->get('/dashboard')->assertRedirect('/login');
     }
 
-    public function test_public_registration_is_disabled(): void
+    public function test_public_registration_is_closed_once_the_clinic_has_users(): void
     {
-        $this->get('/register')->assertNotFound();
+        User::factory()->create();
+        $this->get('/register')->assertRedirect(route('login'));
+        $this->post('/register', ['name' => 'X', 'email' => 'x@y.test', 'password' => 'a-long-passphrase', 'password_confirmation' => 'a-long-passphrase'])->assertRedirect(route('login'));
+        $this->assertSame(1, User::count());
     }
 
     public function test_login_lands_each_role_on_its_own_workspace(): void

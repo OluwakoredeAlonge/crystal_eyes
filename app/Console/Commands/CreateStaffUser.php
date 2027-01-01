@@ -15,7 +15,7 @@ class CreateStaffUser extends Command
 {
     protected $signature = 'emr:user {--name=} {--email=} {--role=} {--title=}';
 
-    protected $description = 'Create a staff account (nurse, doctor, frontdesk or admin). Public sign-up is disabled.';
+    protected $description = 'Create a staff account (nurse, doctor, frontdesk or admin). The owner normally adds staff from the Staff screen; this is for scripting and recovery.';
 
     public function handle(): int
     {

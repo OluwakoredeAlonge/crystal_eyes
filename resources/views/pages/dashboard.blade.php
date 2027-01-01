@@ -1,6 +1,13 @@
 <x-app-layout title="Dashboard">
 <div class="flex flex-col gap-4" x-data="dashboardPage()">
     <div><h1 class="text-2xl font-bold" x-text="'Good day, ' + $store.emr.user.name"></h1><p class="text-slate-500">Clinic overview for today.</p></div>
+    @if (auth()->user()->isOwner())
+    <div class="card flex flex-wrap items-center gap-3"><b class="mr-2">Owner tools</b>
+        <a class="btn" href="{{ route('inventory.items', ['new' => 1]) }}"><span x-html="I('box',16)"></span>Add a product</a>
+        <a class="btn" href="{{ route('staff', ['new' => 1]) }}"><span x-html="I('userplus',16)"></span>Add a staff member</a>
+        <a class="btn" href="{{ route('staff') }}"><span x-html="I('shield',16)"></span>Reset a password</a>
+        <a class="btn" href="{{ route('inventory.vendors') }}"><span x-html="I('truck',16)"></span>Vendors</a></div>
+    @endif
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="card flex items-center gap-3"><div class="w-10 h-10 rounded-lg bg-teal-50 text-teal-700 grid place-items-center" x-html="I('users',20)"></div><div><b class="text-2xl block leading-none" x-text="visits.length"></b><span class="text-xs text-slate-500">Patients today</span></div></div>
         <div class="card flex items-center gap-3"><div class="w-10 h-10 rounded-lg bg-teal-50 text-teal-700 grid place-items-center" x-html="I('clock',20)"></div><div><b class="text-2xl block leading-none" x-text="n('waiting') + n('triage')"></b><span class="text-xs text-slate-500">Awaiting nurse</span></div></div>

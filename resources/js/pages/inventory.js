@@ -31,6 +31,7 @@ export function registerInventory(Alpine) {
     modal: null, f: {}, errors: [], busy: false, vendors: [], target: null, adj: {}, wo: {}, batches: [],
     init() {
       this.load()
+      if (new URLSearchParams(location.search).get('new') && can('manage_items')) this.openForm(null)
       this.$watch('q', debounce(() => this.load(1)))
       ;['category', 'stock', 'active'].forEach((k) => this.$watch(k, () => this.load(1)))
     },

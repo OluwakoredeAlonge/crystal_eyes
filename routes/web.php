@@ -35,8 +35,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/orders', [InventoryPageController::class, 'orders'])->middleware('permission:manage_orders,receive_stock,manage_vendors')->name('orders');
         Route::get('/vendors', [InventoryPageController::class, 'vendors'])->middleware('permission:manage_vendors,record_vendor_payments,manage_orders')->name('vendors');
         Route::get('/dispensing', [InventoryPageController::class, 'dispensing'])->middleware('permission:dispense_prescriptions')->name('dispensing');
-        Route::get('/permissions', [InventoryPageController::class, 'permissions'])->middleware('role:admin')->name('permissions');
+        Route::get('/permissions', [InventoryPageController::class, 'permissions'])->middleware('owner')->name('permissions');
     });
+
+    Route::get('/staff', fn () => view('pages.staff'))->middleware('owner')->name('staff');
 
     // ---- Profile (Breeze) ----
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -46,6 +48,12 @@ Route::middleware('auth')->group(function () {
     Route::prefix('api')->name('api.')->middleware('throttle:240,1')->group(function () use ($any) {
         Route::get('dashboard', [Api\DashboardController::class, 'index'])->name('dashboard');
         Route::get('doctors', [Api\StaffController::class, 'doctors'])->name('doctors');
+        Route::middleware('owner')->prefix('staff')->name('staff.')->group(function () {
+            Route::get('/', [Api\StaffAdminController::class, 'index'])->name('index');
+            Route::post('/', [Api\StaffAdminController::class, 'store'])->name('store');
+            Route::patch('{user}', [Api\StaffAdminController::class, 'update'])->name('update');
+            Route::post('{user}/reset-password', [Api\StaffAdminController::class, 'resetPassword'])->name('reset');
+        });
         Route::post('stock-hints', Api\StockHintController::class)->middleware('role:doctor')->name('stock-hints');
 
         Route::get('patients', [Api\PatientController::class, 'index'])->name('patients.index');
@@ -116,8 +124,8 @@ Route::middleware('auth')->group(function () {
             Route::get('dispensing', [$I.'DispensingController', 'index'])->middleware('permission:dispense_prescriptions')->name('dispensing.index');
             Route::get('dispensing/{visit}', [$I.'DispensingController', 'show'])->middleware('permission:dispense_prescriptions')->name('dispensing.show');
 
-            Route::get('permissions', [$I.'PermissionController', 'index'])->middleware('role:admin')->name('permissions.index');
-            Route::put('permissions/{user}', [$I.'PermissionController', 'update'])->middleware('role:admin')->name('permissions.update');
+            Route::get('permissions', [$I.'PermissionController', 'index'])->middleware('owner')->name('permissions.index');
+            Route::put('permissions/{user}', [$I.'PermissionController', 'update'])->middleware('owner')->name('permissions.update');
         });
     });
 });

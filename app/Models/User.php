@@ -22,7 +22,7 @@ class User extends Authenticatable
 
     public const ROLE_FRONTDESK = 'frontdesk';
 
-    /** The clinic owner / manager: always has every inventory permission, and is the only one who can grant them. */
+    /** A clinic manager (not clinical): always has every inventory permission. Only the owner can grant permissions to others. */
     public const ROLE_ADMIN = 'admin';
 
     public const ROLES = [self::ROLE_NURSE, self::ROLE_DOCTOR, self::ROLE_FRONTDESK, self::ROLE_ADMIN];
@@ -70,6 +70,9 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'permissions' => 'array',
+            'is_owner' => 'boolean',
+            'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
         ];
     }
 
@@ -99,10 +102,34 @@ class User extends Authenticatable
         return $this->role === self::ROLE_ADMIN;
     }
 
-    /** The administrator always has every permission; everybody else only what was ticked for them. */
+    /** The one person who owns the clinic's account: registers first, and alone manages staff, access and passwords. */
+    public function isOwner(): bool
+    {
+        return (bool) $this->is_owner;
+    }
+
+    /** The owner and administrators are never limited in inventory, sales or purchasing. */
+    public function hasFullAccess(): bool
+    {
+        return $this->isOwner() || $this->isAdmin();
+    }
+
+    /** The permission list as the screens show it, grouped. */
+    public static function permissionCatalog(): array
+    {
+        $groups = [];
+        foreach (self::PERMISSION_GROUPS as $key => $title) {
+            $groups[] = ['key' => $key, 'title' => $title, 'items' => collect(self::PERMISSIONS)->filter(fn ($p) => $p['group'] === $key)
+                ->map(fn ($p, $name) => ['name' => $name, 'label' => $p['label'], 'help' => $p['help']])->values()];
+        }
+
+        return $groups;
+    }
+
+    /** Owners and administrators always have every permission; everybody else only what was ticked for them. */
     public function hasPermission(string $permission): bool
     {
-        return $this->isAdmin() || in_array($permission, (array) $this->permissions, true);
+        return $this->hasFullAccess() || in_array($permission, (array) $this->permissions, true);
     }
 
     /** Whether this person has at least one of these. */
@@ -125,7 +152,7 @@ class User extends Authenticatable
     /** Has any inventory permission at all, so the Inventory section is shown. */
     public function hasInventoryAccess(): bool
     {
-        return $this->isAdmin() || ! empty(array_intersect(array_keys(self::PERMISSIONS), (array) $this->permissions));
+        return $this->hasFullAccess() || ! empty(array_intersect(array_keys(self::PERMISSIONS), (array) $this->permissions));
     }
 
     /** Replace this person's permissions with exactly these (unknown names are dropped). */

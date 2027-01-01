@@ -13,7 +13,7 @@
         <div>
             <div class="flex items-center justify-between">
                 <x-input-label for="password" value="Password" />
-                @if (Route::has('password.request'))
+                @if (Route::has('password.request') && config('mail.default') !== 'log')
                     <a class="text-sm font-medium text-teal-700 hover:text-teal-900 rounded focus:outline-none focus:ring-2 focus:ring-teal-600" href="{{ route('password.request') }}">Forgot password?</a>
                 @endif
             </div>
@@ -29,5 +29,5 @@
         <x-primary-button class="w-full">Sign in</x-primary-button>
     </form>
 
-    <p class="mt-8 text-xs text-slate-400 leading-relaxed">Accounts are created by the clinic administrator. If you can't sign in, contact them to set up or reset your access.</p>
+    <p class="mt-8 text-xs text-slate-400 leading-relaxed">Accounts are created by the clinic owner. If you can't sign in, ask them to set up or reset your access.</p>
 </x-guest-layout>

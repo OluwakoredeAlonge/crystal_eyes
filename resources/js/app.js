@@ -10,6 +10,7 @@ import { registerTriage } from './pages/triage'
 import { registerConsult } from './pages/consult'
 import { registerRecords } from './pages/records'
 import { registerInventory } from './pages/inventory'
+import { registerStaff } from './pages/staff'
 
 window.Alpine = Alpine
 
@@ -22,6 +23,7 @@ if (window.EMR) {
   registerConsult(Alpine)
   registerRecords(Alpine)
   registerInventory(Alpine)
+  registerStaff(Alpine)
 }
 
 Alpine.start()

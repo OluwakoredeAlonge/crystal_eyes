@@ -37,7 +37,7 @@ class InventorySeeder extends Seeder
         $this->base = CarbonImmutable::today();
 
         $admin = User::updateOrCreate(['email' => 'admin@crystaleye.test'], [
-            'name' => 'Clinic Administrator', 'role' => 'admin', 'title' => 'Clinic Owner / Manager', 'password' => 'password', 'email_verified_at' => now(),
+            'name' => 'Clinic Administrator', 'role' => 'admin', 'title' => 'Clinic Manager', 'password' => 'password', 'email_verified_at' => now(),
         ]);
         $grace = User::where('email', 'grace@crystaleye.test')->firstOrFail();
         $amaka = User::where('email', 'amaka@crystaleye.test')->firstOrFail();
