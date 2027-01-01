@@ -175,4 +175,26 @@ class OwnerTest extends TestCase
         $this->actingAs($this->owner())->postJson('/api/inventory/items', ['name' => 'Eye pads', 'category' => 'consumable', 'unit' => 'box', 'price' => 1500])->assertCreated();
         $this->assertDatabaseHas('items', ['name' => 'Eye pads']);
     }
+
+    public function test_the_overview_page_is_for_the_owner_only_and_has_a_card_for_every_menu(): void
+    {
+        $owner = $this->owner();
+        $page = $this->actingAs($owner)->get('/overview')->assertOk();
+        foreach (['Dashboard', 'Nursing station', 'Consultation room', 'Register / check-in', 'Appointments', 'Patients', 'Visit history', 'Inventory overview', 'New sale', 'Dispensing',
+            'Sales history', 'Items &amp; stock', 'Daily stock count', 'Stock movements', 'Purchase orders', 'Vendors', 'Staff &amp; access', 'Permissions by person'] as $menu) {
+            $page->assertSee($menu, false);
+        }
+        // the sidebar link sits on the owner's pages
+        $this->actingAs($owner)->get('/dashboard')->assertSee(route('overview'), false);
+
+        $cards = $this->actingAs($owner)->getJson('/api/overview')->assertOk()->json('cards');
+        foreach (['dashboard', 'nursing', 'doctor', 'registration', 'schedule', 'patients', 'visits', 'inv-overview', 'new-sale', 'dispensing', 'sales', 'items', 'daily', 'movements', 'orders', 'vendors', 'staff', 'permissions'] as $k) {
+            $this->assertArrayHasKey($k, $cards, $k);
+        }
+
+        $nurse = User::factory()->create(['role' => 'nurse']);
+        $this->actingAs($nurse)->get('/overview')->assertForbidden();
+        $this->actingAs($nurse)->getJson('/api/overview')->assertForbidden();
+        $this->actingAs($nurse)->get('/nursing')->assertOk()->assertDontSee(route('overview'), false);
+    }
 }

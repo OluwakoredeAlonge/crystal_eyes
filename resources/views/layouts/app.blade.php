@@ -37,6 +37,9 @@
         @unless ($u->isAdmin())
         <a href="{{ route('dashboard') }}" data-tip="Today's clinic overview: patients, queue and pipeline." class="{{ $nav('dashboard') }}"><span x-html="I('home')"></span>Dashboard</a>
         @endunless
+        @if ($u->isOwner())
+        <a href="{{ route('overview') }}" data-tip="Every menu of the clinic on one page, as cards with live numbers." class="{{ $nav('overview') }}"><span x-html="I('grid')"></span>Overview</a>
+        @endif
         @if ($u->hasRole('nurse', 'frontdesk'))
             <a href="{{ route('nursing') }}" data-tip="Nursing station: check patients in and record triage and pre-tests." class="{{ $nav('nursing', 'nursing|triage') }}"><span x-html="I('activity')"></span>Nursing station
                 <span x-show="waiting > 0" x-cloak x-text="waiting" class="ml-auto bg-amber-400 text-slate-900 rounded-full text-[11px] font-bold px-2"></span></a>

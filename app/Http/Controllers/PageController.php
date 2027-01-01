@@ -14,6 +14,11 @@ class PageController extends Controller
         return view('pages.dashboard');
     }
 
+    public function overview(): View
+    {
+        return view('pages.overview');
+    }
+
     public function nursing(): View
     {
         return view('pages.nursing');

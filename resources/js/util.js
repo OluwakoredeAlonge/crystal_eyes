@@ -34,6 +34,7 @@ window.sortQueue = (v) => [...v].sort((a, b) => ORDER[a.priority] - ORDER[b.prio
 
 // Small inline icon set (feather-style paths).
 const ICONS = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
   eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
   home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
   activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',

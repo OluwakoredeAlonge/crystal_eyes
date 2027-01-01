@@ -12,6 +12,7 @@ Route::redirect('/', '/dashboard');
 Route::middleware('auth')->group(function () {
     // ---- Pages (Blade + Alpine; data comes from the JSON API below) ----
     Route::get('/dashboard', [PageController::class, 'dashboard'])->name('dashboard');
+    Route::get('/overview', [PageController::class, 'overview'])->middleware('owner')->name('overview');
     Route::get('/nursing', [PageController::class, 'nursing'])->middleware('role:nurse,frontdesk')->name('nursing');
     Route::get('/doctor', [PageController::class, 'doctor'])->middleware('role:doctor,frontdesk')->name('doctor');
     Route::get('/triage/{visit}', [PageController::class, 'triage'])->middleware('role:nurse')->name('triage');
@@ -47,6 +48,7 @@ Route::middleware('auth')->group(function () {
     // ---- JSON API (same-origin, session + CSRF) ----
     Route::prefix('api')->name('api.')->middleware('throttle:240,1')->group(function () use ($any) {
         Route::get('dashboard', [Api\DashboardController::class, 'index'])->name('dashboard');
+        Route::get('overview', [Api\ClinicOverviewController::class, 'index'])->middleware('owner')->name('overview');
         Route::get('doctors', [Api\StaffController::class, 'doctors'])->name('doctors');
         Route::middleware('owner')->prefix('staff')->name('staff.')->group(function () {
             Route::get('/', [Api\StaffAdminController::class, 'index'])->name('index');

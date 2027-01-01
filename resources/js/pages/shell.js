@@ -2,6 +2,21 @@ import { api } from '../api'
 
 /** Sidebar (live queue counts) and the top bar (clock + patient search). */
 export function registerShell(Alpine) {
+  // The owner's Overview page: a card per menu, with live numbers from /api/overview.
+  Alpine.data('overviewPage', (texts = []) => ({
+    cards: {}, loading: true, q: '',
+    async init() {
+      try { this.cards = (await api('GET', '/api/overview')).cards } catch { /* the cards still work as links */ }
+      this.loading = false
+    },
+    stats(k) { return this.cards[k]?.stats || [] },
+    badge(k) { return this.cards[k]?.badge || 0 },
+    match(text) { const q = this.q.trim().toLowerCase(); return !q || text.toLowerCase().includes(q) },
+    anyIn(list) { return list.some((t) => this.match(t)) },
+    get none() { return !!this.q.trim() && !this.anyIn(texts) },
+  }))
+
+
   Alpine.data('shellNav', () => ({
     waiting: 0,
     ready: 0,

@@ -95,3 +95,7 @@ input[type="password"]::-ms-reveal, input[type="password"]::-ms-clear { display:
 fieldset:disabled .btn:not(.keep), fieldset:disabled .chip { opacity: .6; pointer-events: none }
 @media print { .side, .topbar, .pbar, .no-print, .tabs { display: none !important } body { background: #fff } .card { border: 0 } }
 }
+
+/* owner Overview cards */
+.ov-card { display: block; color: inherit; transition: border-color .12s ease, box-shadow .12s ease, transform .08s ease }
+a.ov-card:hover { border-color: #0f766e; box-shadow: 0 6px 18px rgba(15, 118, 110, .12); transform: translateY(-1px) }
