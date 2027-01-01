@@ -1,6 +1,6 @@
 # Crystal Eye Clinic EMR
 
-Nursing station and doctor's consultation for an eye clinic. Laravel 13 + Breeze (Blade) + Tailwind + Alpine.js, SQLite by default.
+Nursing station and doctor's consultation for an eye clinic. Laravel 13 + Breeze (Blade) + Tailwind + Alpine.js, MySQL (create an empty `eyeclinic` database and set `DB_USERNAME` and `DB_PASSWORD` in `.env`; SQLite also works).
 
 ## Run it
 
