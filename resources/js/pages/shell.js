@@ -11,7 +11,7 @@ export function registerShell(Alpine) {
     },
     async refresh() {
       try {
-        const { visits } = await api('GET', '/api/dashboard')
+        const { visits } = await api('GET', '/api/dashboard', undefined, { quiet: true })
         this.waiting = visits.filter((v) => ['waiting', 'triage'].includes(v.status)).length
         this.ready = visits.filter((v) => v.status === 'ready').length
       } catch { /* badges are best-effort */ }

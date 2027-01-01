@@ -122,7 +122,7 @@ export function registerConsult(Alpine) {
         const names = [...this.c.meds.map((m) => m.drug), ...(this.mOpen ? this.medHits.slice(0, 12).map((d) => d.name) : [])]
           .map((n) => (n || '').trim()).filter((n) => n && !(n in this.stock))
         if (!names.length) return
-        try { Object.assign(this.stock, (await api('POST', '/api/stock-hints', { drugs: [...new Set(names)] })).hints) } catch { /* the hint is a convenience; never block prescribing */ }
+        try { Object.assign(this.stock, (await api('POST', '/api/stock-hints', { drugs: [...new Set(names)] }, { quiet: true })).hints) } catch { /* the hint is a convenience; never block prescribing */ }
       }, 350)
     },
     hint(name) {

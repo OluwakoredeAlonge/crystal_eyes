@@ -1,3 +1,5 @@
+import { trackRequest } from './loading'
+
 // Thin fetch wrapper for the same-origin JSON API (session cookie + CSRF token).
 export class ApiError extends Error {
   constructor(status, body) {
@@ -18,7 +20,16 @@ export class ApiError extends Error {
   }
 }
 
-export async function api(method, path, body) {
+export async function api(method, path, body, opts = {}) {
+  const finish = trackRequest(opts.quiet)
+  try {
+    return await request(method, path, body)
+  } finally {
+    finish()
+  }
+}
+
+async function request(method, path, body) {
   const res = await fetch(window.url(path), {
     method,
     credentials: 'same-origin',

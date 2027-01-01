@@ -20,6 +20,12 @@ textarea.inp { min-height: 64px; resize: vertical }
 .btn:hover { background: #f1f5f9 } .btn:disabled { opacity: .5; cursor: not-allowed }
 .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff } .btn-primary:hover { background: var(--brand-d) }
 .btn-danger { background: #b91c1c; border-color: #b91c1c; color: #fff } .btn-danger:hover { background: #991b1b }
+/* loading: a button shows a spinner while the work it started is running */
+@keyframes spin { to { transform: rotate(360deg) } }
+.is-loading { pointer-events: none; cursor: progress; opacity: .8 }
+.is-loading::before { content: ''; display: inline-block; flex: none; width: 1em; height: 1em; margin-right: .45em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -0.15em }
+.btn.is-loading::before { margin-right: 0 }
+@media (prefers-reduced-motion: reduce) { .is-loading::before { animation-duration: 1.6s } }
 .btn-sm { padding: 4px 9px; font-size: 12px } .btn-ghost { border-color: transparent; background: transparent }
 .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; background: #eef1f5; color: #455264; white-space: nowrap }
 .b-ok { background: #e2f5e9; color: #15803d } .b-warn { background: #fef3c7; color: #b45309 } .b-bad { background: #fde8e8; color: #b91c1c }
