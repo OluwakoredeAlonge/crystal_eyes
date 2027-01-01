@@ -154,7 +154,7 @@ class InventorySeeder extends Seeder
         // ---- prescriptions signed yesterday, waiting at the dispensary ----
         $this->at($this->base->subDay()->setTime(11, 0), $admin);
         $this->prescribe($patients[4], [['Latanoprost 0.005% eye drops', 'OU', '1 drop', 'Nocte', '30 days'], ['Timolol 0.5% eye drops', 'OU', '1 drop', 'BD', '30 days']], 'Glaucoma review');
-        $this->prescribe($patients[5], [['Moxifloxacin 0.5% eye drops', 'OD', '1 drop', 'QDS', '7 days'], ['Prednisolone acetate 1% eye drops', 'OD', '1 drop', 'QDS', '7 days'], ['Artificial tears', 'OU', '1 drop', 'QDS', '14 days']], 'Follow-up');
+        $this->prescribe($patients[5], [['Moxifloxacin 0.5% eye drops', 'OD', '1 drop', 'QID', '7 days'], ['Prednisolone acetate 1% eye drops', 'OD', '1 drop', 'QID', '7 days'], ['Artificial tears', 'OU', '1 drop', 'QID', '14 days']], 'Follow-up');
 
         Carbon::setTestNow();
         Auth::logout();
