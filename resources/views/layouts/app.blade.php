@@ -35,25 +35,25 @@
 
         @unless ($u->isAdmin())<div class="text-[11px] uppercase tracking-widest text-teal-300/60 px-2.5 pt-3 pb-1">Workspace</div>@endunless
         @unless ($u->isAdmin())
-        <a href="{{ route('dashboard') }}" class="{{ $nav('dashboard') }}"><span x-html="I('home')"></span>Dashboard</a>
+        <a href="{{ route('dashboard') }}" data-tip="Today's clinic overview: patients, queue and pipeline." class="{{ $nav('dashboard') }}"><span x-html="I('home')"></span>Dashboard</a>
         @endunless
         @if ($u->hasRole('nurse', 'frontdesk'))
-            <a href="{{ route('nursing') }}" class="{{ $nav('nursing', 'nursing|triage') }}"><span x-html="I('activity')"></span>Nursing station
+            <a href="{{ route('nursing') }}" data-tip="Nursing station: check patients in and record triage and pre-tests." class="{{ $nav('nursing', 'nursing|triage') }}"><span x-html="I('activity')"></span>Nursing station
                 <span x-show="waiting > 0" x-cloak x-text="waiting" class="ml-auto bg-amber-400 text-slate-900 rounded-full text-[11px] font-bold px-2"></span></a>
         @endif
         @if ($u->hasRole('doctor', 'frontdesk'))
-            <a href="{{ route('doctor') }}" class="{{ $nav('doctor', 'doctor|consult') }}"><span x-html="I('steth')"></span>Consultation room
+            <a href="{{ route('doctor') }}" data-tip="Consulting room: patients ready for the doctor, and the examination." class="{{ $nav('doctor', 'doctor|consult') }}"><span x-html="I('steth')"></span>Consultation room
                 <span x-show="ready > 0" x-cloak x-text="ready" class="ml-auto bg-amber-400 text-slate-900 rounded-full text-[11px] font-bold px-2"></span></a>
         @endif
 
         @unless ($u->isAdmin())
         <div class="text-[11px] uppercase tracking-widest text-teal-300/60 px-2.5 pt-3 pb-1">Front desk</div>
-        <a href="{{ route('registration') }}" class="{{ $nav('registration') }}"><span x-html="I('userplus')"></span>Register / check-in</a>
-        <a href="{{ route('schedule') }}" class="{{ $nav('schedule') }}"><span x-html="I('cal')"></span>Appointments</a>
-        <a href="{{ route('patients') }}" class="{{ $nav('patients', 'patients*') }}"><span x-html="I('users')"></span>Patients</a>
+        <a href="{{ route('registration') }}" data-tip="Register a new patient or check in today's appointment." class="{{ $nav('registration') }}"><span x-html="I('userplus')"></span>Register / check-in</a>
+        <a href="{{ route('schedule') }}" data-tip="Book and manage appointments." class="{{ $nav('schedule') }}"><span x-html="I('cal')"></span>Appointments</a>
+        <a href="{{ route('patients') }}" data-tip="Search patients and open their records and history." class="{{ $nav('patients', 'patients*') }}"><span x-html="I('users')"></span>Patients</a>
 
         <div class="text-[11px] uppercase tracking-widest text-teal-300/60 px-2.5 pt-3 pb-1">Records</div>
-        <a href="{{ route('visits') }}" class="{{ $nav('visits') }}"><span x-html="I('list')"></span>Visit history</a>
+        <a href="{{ route('visits') }}" data-tip="Every past and current visit, with status." class="{{ $nav('visits') }}"><span x-html="I('list')"></span>Visit history</a>
         @endunless
 
         @if ($u->hasInventoryAccess())
@@ -61,45 +61,45 @@
                 $can = fn (string ...$p) => $u->hasAnyPermission($p);
             @endphp
             <div class="text-[11px] uppercase tracking-widest text-teal-300/60 px-2.5 pt-3 pb-1">Inventory</div>
-            <a href="{{ route('inventory.overview') }}" class="{{ $nav('inventory.overview') }}"><span x-html="I('layers')"></span>Overview</a>
+            <a href="{{ route('inventory.overview') }}" data-tip="Stock, sales and purchasing at a glance, with items needing attention." class="{{ $nav('inventory.overview') }}"><span x-html="I('layers')"></span>Overview</a>
             @if ($can('make_sales', 'dispense_prescriptions'))
-                <a href="{{ route('inventory.sales.new') }}" class="{{ $nav('inventory.sales.new') }}"><span x-html="I('cart')"></span>New sale</a>
+                <a href="{{ route('inventory.sales.new') }}" data-tip="Sell items to a customer and print a receipt." class="{{ $nav('inventory.sales.new') }}"><span x-html="I('cart')"></span>New sale</a>
             @endif
             @if ($can('dispense_prescriptions'))
-                <a href="{{ route('inventory.dispensing') }}" class="{{ $nav('inventory.dispensing') }}"><span x-html="I('pill')"></span>Dispensing</a>
+                <a href="{{ route('inventory.dispensing') }}" data-tip="Drugs prescribed by doctors, ready to dispense and sell." class="{{ $nav('inventory.dispensing') }}"><span x-html="I('pill')"></span>Dispensing</a>
             @endif
             @if ($can('view_sales_history', 'view_all_sales'))
-                <a href="{{ route('inventory.sales') }}" class="{{ $nav('inventory.sales') }}"><span x-html="I('receipt')"></span>Sales history</a>
+                <a href="{{ route('inventory.sales') }}" data-tip="Past sales and receipts, with refunds and reprints." class="{{ $nav('inventory.sales') }}"><span x-html="I('receipt')"></span>Sales history</a>
             @endif
             @if ($can('view_inventory', 'manage_items', 'stock_adjustments', 'stock_reductions', 'write_off_stock'))
-                <a href="{{ route('inventory.items') }}" class="{{ $nav('inventory.items') }}"><span x-html="I('box')"></span>Items &amp; stock</a>
+                <a href="{{ route('inventory.items') }}" data-tip="Everything the clinic stocks: quantities, prices, batches and expiry dates." class="{{ $nav('inventory.items') }}"><span x-html="I('box')"></span>Items &amp; stock</a>
             @endif
             @if ($can('count_stock', 'view_stock_movements'))
-                <a href="{{ route('inventory.daily') }}" class="{{ $nav('inventory.daily') }}"><span x-html="I('clipboard')"></span>Daily stock count</a>
+                <a href="{{ route('inventory.daily') }}" data-tip="Count the shelves today and settle differences." class="{{ $nav('inventory.daily') }}"><span x-html="I('clipboard')"></span>Daily stock count</a>
             @endif
             @if ($can('view_stock_movements'))
-                <a href="{{ route('inventory.movements') }}" class="{{ $nav('inventory.movements') }}"><span x-html="I('swap')"></span>Stock movements</a>
+                <a href="{{ route('inventory.movements') }}" data-tip="The full ledger of how stock came in, went out and changed." class="{{ $nav('inventory.movements') }}"><span x-html="I('swap')"></span>Stock movements</a>
             @endif
             @if ($can('manage_orders', 'receive_stock', 'manage_vendors'))
-                <a href="{{ route('inventory.orders') }}" class="{{ $nav('inventory.orders') }}"><span x-html="I('truck')"></span>Purchase orders</a>
+                <a href="{{ route('inventory.orders') }}" data-tip="Order from vendors and book in deliveries." class="{{ $nav('inventory.orders') }}"><span x-html="I('truck')"></span>Purchase orders</a>
             @endif
             @if ($can('manage_vendors', 'record_vendor_payments', 'manage_orders'))
-                <a href="{{ route('inventory.vendors') }}" class="{{ $nav('inventory.vendors') }}"><span x-html="I('users')"></span>Vendors</a>
+                <a href="{{ route('inventory.vendors') }}" data-tip="Suppliers, what has been delivered and what is owed." class="{{ $nav('inventory.vendors') }}"><span x-html="I('users')"></span>Vendors</a>
             @endif
         @endif
 
         @if ($u->isOwner())
             <div class="text-[11px] uppercase tracking-widest text-teal-300/60 px-2.5 pt-3 pb-1">Administration</div>
-            <a href="{{ route('staff') }}" class="{{ $nav('staff') }}"><span x-html="I('users')"></span>Staff &amp; access</a>
-            <a href="{{ route('inventory.permissions') }}" class="{{ $nav('inventory.permissions') }}"><span x-html="I('shield')"></span>Permissions by person</a>
+            <a href="{{ route('staff') }}" data-tip="Add staff, edit roles, switch accounts on or off and reset passwords." class="{{ $nav('staff') }}"><span x-html="I('users')"></span>Staff &amp; access</a>
+            <a href="{{ route('inventory.permissions') }}" data-tip="Choose what each person may do with stock, sales and purchasing." class="{{ $nav('inventory.permissions') }}"><span x-html="I('shield')"></span>Permissions by person</a>
         @endif
 
         <div class="mt-auto border-t border-teal-900 pt-3 text-[13px]">
             <b>{{ $u->name }}</b><small class="block text-teal-300/60">{{ $u->title ?: ucfirst($u->role) }}</small>
-            <a href="{{ route('profile.edit') }}" class="mt-2 !bg-teal-900/60 hover:!bg-teal-900 rounded-lg !py-1.5 justify-center !text-[13px]"><span x-html="I('user', 14)"></span>My profile</a>
+            <a href="{{ route('profile.edit') }}" data-tip="Your name, email and password." class="mt-2 !bg-teal-900/60 hover:!bg-teal-900 rounded-lg !py-1.5 justify-center !text-[13px]"><span x-html="I('user', 14)"></span>My profile</a>
             <form method="POST" action="{{ route('logout') }}" class="mt-1">
                 @csrf
-                <button type="submit" class="w-full bg-teal-900/60 hover:bg-teal-900 rounded-lg py-1.5 flex items-center justify-center gap-2"><span x-html="I('out', 14)"></span>Sign out</button>
+                <button type="submit" data-tip="Sign out of this device." class="w-full bg-teal-900/60 hover:bg-teal-900 rounded-lg py-1.5 flex items-center justify-center gap-2"><span x-html="I('out', 14)"></span>Sign out</button>
             </form>
         </div>
     </aside>

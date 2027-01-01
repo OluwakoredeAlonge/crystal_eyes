@@ -57,11 +57,13 @@ class StockCountController extends Controller
         ]);
     }
 
-    public function history(): JsonResponse
+    public function history(Request $request): JsonResponse
     {
-        $counts = StockCount::with('counter')->withCount('lines')->orderByDesc('count_date')->limit(30)->get();
+        $query = StockCount::with('counter')->withCount('lines')->orderByDesc('count_date');
+        $page = $request->has('page') ? $query->paginate(8)->withQueryString() : null;
+        $counts = $page ? $page->getCollection() : $query->limit(30)->get();
 
-        return response()->json(['data' => $counts->map(fn (StockCount $c) => [
+        return response()->json(($page ? ['meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()]] : []) + ['data' => $counts->map(fn (StockCount $c) => [
             'id' => $c->id, 'date' => $c->count_date->toDateString(), 'status' => $c->status, 'countedBy' => $c->counter?->name,
             'lines' => $c->lines_count, 'variances' => $c->lines()->where('variance', '!=', 0)->count(),
             'netVariance' => round((float) $c->lines()->sum('variance'), 2),

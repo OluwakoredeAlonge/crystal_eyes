@@ -10,12 +10,13 @@
     <div class="empty" x-show="loading">Loading…</div>
     <div class="empty" x-show="!loading && !day.length">No appointments on this date</div>
     <table class="tbl" x-show="day.length" x-cloak><thead><tr><th>Time</th><th>Patient</th><th>Type</th><th>Doctor</th><th>Priority</th><th>Status</th><th></th></tr></thead>
-      <tbody><template x-for="v in day" :key="v.id"><tr class="click" @click="window.location.href = url('/patients/' + v.patientId)">
+      <tbody><template x-for="v in dayRows" :key="v.id"><tr class="click" @click="window.location.href = url('/patients/' + v.patientId)">
         <td class="mono" x-text="v.time"></td>
         <td><div class="flex items-center gap-2.5"><div class="avatar" x-text="initials(v.patient.name)"></div><div><b x-text="v.patient.name"></b><div class="text-xs text-slate-500" x-text="v.patient.mrn+' · '+ageOf(v.patient.dob)+'y'"></div></div></div></td>
         <td x-text="v.type"></td><td x-text="v.provider"></td><td><span class="badge" :class="prioClass(v.priority)" x-text="prioLabel(v.priority)"></span></td><td><span class="badge" :class="statusClass(v.status)" x-text="statusLabel(v.status)"></span></td>
         <td @click.stop><button class="btn btn-sm" x-show="v.status==='scheduled' && v.date===window.EMR.today" @click="checkIn(v)">Check in</button></td></tr></template></tbody></table>
   </div>
+  <x-pager meta="pmeta" go="page = " />
 
   <div class="modal-bg" x-show="book" x-cloak @click.self="book=false" @keydown.escape.window="book=false"><div class="modal" @booked="done()">
     <div class="flex items-center mb-3"><h2 class="flex-1 text-lg font-bold">Book appointment</h2><button class="btn btn-ghost btn-sm" aria-label="Close" @click="book=false">✕</button></div>

@@ -1,4 +1,5 @@
 import { trackRequest } from './loading'
+import { sessionEnded } from './session'
 
 // Thin fetch wrapper for the same-origin JSON API (session cookie + CSRF token).
 export class ApiError extends Error {
@@ -41,12 +42,12 @@ async function request(method, path, body) {
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
-  // Session expired: go back to the login page instead of showing a broken screen.
+  const data = await res.json().catch(() => null)
+  // Session ended (or the account was switched off): tell the person, then take them to sign in.
   if (res.status === 401 || res.status === 419) {
-    window.location.href = window.url('/login')
+    sessionEnded(res.status === 401 && /switched off/i.test(data?.message || '') ? data.message : undefined)
     throw new ApiError(res.status, { message: 'Session expired' })
   }
-  const data = await res.json().catch(() => null)
   if (!res.ok) throw new ApiError(res.status, data)
   return data
 }

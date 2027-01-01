@@ -4,6 +4,10 @@ import './refs'
 import './util'
 import './api'
 import './password-toggle'
+import './tooltip'
+import { copyText } from './clipboard'
+window.copyText = copyText
+import { keepGuestPageFresh } from './session'
 import { registerStore } from './store'
 import { registerShell } from './pages/shell'
 import { registerQueues } from './pages/queues'
@@ -26,5 +30,8 @@ if (window.EMR) {
   registerInventory(Alpine)
   registerStaff(Alpine)
 }
+
+// Guest pages (sign in, set-up, reset): quietly refresh before their security token expires.
+if (!window.EMR) keepGuestPageFresh()
 
 Alpine.start()

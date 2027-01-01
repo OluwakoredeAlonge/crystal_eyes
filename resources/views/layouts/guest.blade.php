@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="session-lifetime" content="{{ config('session.lifetime') }}">
     <title>{{ $attributes->get('title', 'Sign in') }} · {{ config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -47,6 +48,10 @@
             @endif
             @if ($attributes->get('subheading'))
                 <p class="mt-1.5 mb-7 text-sm text-slate-500">{{ $attributes->get('subheading') }}</p>
+            @endif
+
+            @if (session('notice') || request()->boolean('expired'))
+                <div role="alert" class="mb-5 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-3 text-sm font-medium text-amber-800">{{ session('notice') ?: 'Your session timed out, so please sign in again. Nothing was lost.' }}</div>
             @endif
 
             {{ $slot }}

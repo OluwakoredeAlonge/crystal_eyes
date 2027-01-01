@@ -10,7 +10,7 @@
     <div class="flex gap-2 mt-3"><button class="btn" @click="window.open(url(done.receiptUrl), '_blank', 'width=420,height=700')"><span x-html="I('print',16)"></span>Open receipt</button><button class="btn btn-primary" @click="again()">Start another sale</button></div>
   </div>
 
-  <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px]" x-show="!done">
+  <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_330px] xl:grid-cols-[minmax(0,1fr)_400px]" x-show="!done">
     <div class="flex flex-col gap-4">
       {{-- prescription to dispense --}}
       <div class="card" x-show="rx"><div class="card-h"><h3>Prescribed drugs</h3><span class="text-xs text-slate-500" x-show="rx" x-text="rx?.doctor + ' · signed ' + fmtDateTime(rx?.signedAt)"></span></div>
@@ -23,21 +23,34 @@
             <span class="text-xs text-amber-700" x-show="!m.matches.length">Not in the stock list — supply it separately or add the item under Items &amp; stock.</span></div></div></template>
       </div>
 
-      {{-- item search --}}
-      <div class="card" x-show="canSell"><div class="card-h"><h3>Add items</h3></div>
-        <div class="relative"><span class="absolute left-3 top-2.5 text-slate-400" x-html="I('search',16)"></span><input class="inp pl-9" placeholder="Search item name or scan barcode…" x-model="q" autocomplete="off"></div>
-        <div class="grid gap-2 sm:grid-cols-2 mt-3"><template x-for="i in hits" :key="i.id"><button class="text-left border border-slate-200 rounded-lg p-2.5 hover:border-teal-500" @click="add(i)"><b x-text="i.name"></b><div class="text-sm flex justify-between"><span x-text="money(i.price)"></span><span class="text-slate-500" x-text="qty(i.availableQuantity) + ' ' + i.unit"></span></div></button></template></div>
-        <div class="empty" x-show="q && !hits.length">Nothing in stock matches "<span x-text="q"></span>"</div></div>
+      {{-- products: tap a tile to add it; the green number on the tile is how many are in the basket --}}
+      <div class="card" x-show="canSell"><div class="card-h"><h3>Products</h3><span class="text-xs text-slate-500" x-text="itemsLoading ? 'Loading…' : tiles.length + ' shown'"></span></div>
+        <div class="relative"><span class="absolute left-3 top-2.5 text-slate-400" x-html="I('search',16)"></span><input class="inp pl-9" placeholder="Search products, or scan a barcode and press Enter…" x-model="q" @keydown.enter.prevent="scan()" autocomplete="off" spellcheck="false"></div>
+        <p class="text-xs mt-1.5 min-h-[1rem] text-amber-700" role="status" aria-live="polite" x-text="scanNote"></p>
+        <div class="flex gap-2 overflow-x-auto pb-1 mt-1" x-show="categories.length > 1">
+          <button type="button" class="pill" :class="cat === 'all' && 'active'" @click="cat = 'all'">All</button>
+          <template x-for="c in categories" :key="c.key"><button type="button" class="pill" :class="cat === c.key && 'active'" @click="cat = c.key" x-text="c.label"></button></template></div>
+        <div class="till-tiles mt-3">
+          <template x-for="i in tiles" :key="i.id">
+            <button type="button" class="ts-tile" :class="{ out: (i.availableQuantity ?? 0) <= 0, picked: countOf(i) > 0, bump: flashId === i.id }" :aria-disabled="(i.availableQuantity ?? 0) <= 0" @click="tap(i)" :title="(i.availableQuantity ?? 0) > 0 ? 'Add ' + i.name : tileState(i)">
+              <span class="ts-inc" x-show="countOf(i) > 0" x-text="qty(countOf(i))"></span>
+              <span class="ts-nm" x-text="i.name"></span>
+              <span><span class="ts-pr" x-text="money(i.price)"></span><br><span class="ts-st" :class="(i.availableQuantity ?? 0) > 0 && left(i) <= (i.lowStockThreshold ?? 0) && 'low'" x-text="tileState(i)"></span></span>
+            </button></template></div>
+        <div class="empty" x-show="!itemsLoading && !tiles.length">No products match</div></div>
       <div class="card" x-show="!canSell && !rx"><div class="empty">You can dispense prescribed drugs from the <a class="text-teal-700" href="{{ route('inventory.dispensing') }}">dispensing queue</a>.</div></div>
     </div>
 
     {{-- basket --}}
     <div class="card flex flex-col gap-3 h-fit lg:sticky lg:top-20"><div class="card-h"><h3>Basket</h3></div>
       <div class="empty" x-show="!cart.length">Nothing added yet</div>
-      <template x-for="(l, i) in cart" :key="l.itemId"><div class="flex items-center gap-2 border-b border-slate-100 pb-2">
-        <div class="flex-1 min-w-0"><div class="font-semibold truncate" x-text="l.name"></div><div class="text-xs text-slate-500" x-text="money(l.price) + ' each · ' + qty(l.stock) + ' in stock'"></div></div>
-        <input class="inp !w-16 text-right" type="number" min="0.01" :max="l.stock" step="any" x-model="l.quantity" @change="clamp(l)">
-        <div class="w-24 text-right font-bold" x-text="money(l.price * l.quantity)"></div><button class="text-slate-400 hover:text-red-600" @click="remove(i)" x-html="I('trash',16)"></button></div></template>
+      <template x-for="(l, i) in cart" :key="l.itemId"><div class="border-b border-slate-100 pb-2.5">
+        <div class="flex items-start gap-2"><div class="flex-1 min-w-0"><div class="font-semibold leading-snug" x-text="l.name"></div><div class="text-xs text-slate-500" x-text="money(l.price) + ' each · ' + qty(l.stock) + ' in stock'"></div></div>
+          <button class="text-slate-400 hover:text-red-600 mt-0.5" title="Remove" @click="remove(i)" x-html="I('trash',16)"></button></div>
+        <div class="flex items-center gap-1 mt-1.5"><button type="button" class="qty-btn" title="One less" @click="step(l, -1)">−</button>
+          <input class="inp !w-14 text-center !px-1" type="number" min="0.01" :max="l.stock" step="any" x-model="l.quantity" @change="clamp(l)">
+          <button type="button" class="qty-btn plus" title="One more" :disabled="Number(l.quantity) >= l.stock" @click="step(l, 1)">+</button>
+          <div class="flex-1 text-right font-bold" x-text="money(l.price * l.quantity)"></div></div></div></template>
 
       <div x-show="cart.length" class="flex flex-col gap-3">
         <div class="relative" x-show="!rx"><label class="lbl">Customer (optional)</label>

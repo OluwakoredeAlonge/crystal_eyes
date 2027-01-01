@@ -7,6 +7,7 @@ use App\Models\Consultation;
 use App\Models\Item;
 use App\Models\MedicationOrder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 /**
  * Where the clinic and the stock room meet: drugs a doctor prescribed and signed, waiting to be dispensed. Only the patient's
@@ -15,15 +16,24 @@ use Illuminate\Http\JsonResponse;
  */
 class DispensingController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $consultations = Consultation::query()->whereNotNull('signed_at')->where('signed_at', '>=', now()->subDays(14))
+        $query = Consultation::query()->whereNotNull('signed_at')->where('signed_at', '>=', now()->subDays(14))
             ->whereHas('medications', fn ($q) => $q->whereNull('dispensed_at'))
-            ->with(['visit.patient', 'doctor', 'medications'])->latest('signed_at')->limit(60)->get();
+            ->with(['visit.patient', 'doctor', 'medications'])->latest('signed_at');
 
         $items = Item::where('is_active', true)->where('is_dispensable', true)->get();
 
-        return response()->json(['data' => $consultations->map(fn (Consultation $c) => $this->format($c, $items))->values()]);
+        if ($request->has('page')) {
+            $page = $query->paginate(12)->withQueryString();
+
+            return response()->json([
+                'data' => $page->getCollection()->map(fn (Consultation $c) => $this->format($c, $items))->values(),
+                'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()],
+            ]);
+        }
+
+        return response()->json(['data' => $query->limit(60)->get()->map(fn (Consultation $c) => $this->format($c, $items))->values()]);
     }
 
     public function show(int $visitId): JsonResponse

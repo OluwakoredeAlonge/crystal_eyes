@@ -14,6 +14,7 @@
         <button class="btn btn-sm" x-show="can('manage_orders')" @click="window.location.href = url('/inventory/orders')">Orders</button>
         <button class="btn btn-sm" x-show="can('manage_vendors')" @click="openForm(v)">Edit</button></td></tr></template></tbody></table>
     <div class="empty" x-show="!loading && !rows.length">No vendors yet</div></div>
+  <x-pager />
 
   {{-- add / edit --}}
   <div class="modal-bg" x-show="modal==='form'" x-cloak @click.self="modal=null" @keydown.escape.window="modal=null"><div class="modal" style="max-width:760px">
@@ -51,8 +52,9 @@
 
     <h3 class="font-bold mb-1">Account history</h3>
     <div class="max-h-72 overflow-auto"><table class="tbl"><thead><tr><th>Date</th><th>Ref</th><th>Details</th><th class="text-right">Delivered</th><th class="text-right">Paid</th><th class="text-right">Balance</th></tr></thead><tbody>
-      <template x-for="r in [...acct.ledger].reverse()"><tr><td x-text="fmtDate(r.date)"></td><td class="mono text-xs" x-text="r.ref"></td><td class="text-xs" x-text="r.description"></td><td class="text-right" x-text="r.debit ? money(r.debit) : ''"></td><td class="text-right text-emerald-700" x-text="r.credit ? money(r.credit) : ''"></td><td class="text-right font-bold" x-text="money(r.balance)"></td></tr></template></tbody></table></div>
+      <template x-for="r in ledgerRows"><tr><td x-text="fmtDate(r.date)"></td><td class="mono text-xs" x-text="r.ref"></td><td class="text-xs" x-text="r.description"></td><td class="text-right" x-text="r.debit ? money(r.debit) : ''"></td><td class="text-right text-emerald-700" x-text="r.credit ? money(r.credit) : ''"></td><td class="text-right font-bold" x-text="money(r.balance)"></td></tr></template></tbody></table></div>
     <div class="empty" x-show="!acct.ledger.length">No deliveries or payments yet</div>
+    <x-pager meta="lmeta" go="lpage = " />
     <div class="flex justify-end gap-2 mt-4"><button class="btn btn-danger btn-sm" x-show="can('manage_vendors')" @click="deactivate(acct.data); modal=null">Switch vendor off</button><button class="btn" @click="modal=null">Close</button></div>
   </div></template></div></div>
 </div>

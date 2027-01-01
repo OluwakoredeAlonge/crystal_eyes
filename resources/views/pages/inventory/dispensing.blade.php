@@ -10,6 +10,7 @@
       <template x-for="m in c.medications" :key="m.id"><div class="flex items-center gap-2 border-t border-slate-100 mt-2 pt-2 text-sm"><div class="flex-1"><b x-text="m.drug"></b> <span class="badge" x-text="m.eye"></span><div class="text-xs text-slate-500" x-text="[m.dose, m.frequency, m.duration].filter(Boolean).join(' · ')"></div></div>
         <span class="badge b-ok" x-show="m.dispensed">Dispensed</span><span class="badge b-warn" x-show="!m.dispensed && !m.matches.length">Not stocked</span><span class="badge" x-show="!m.dispensed && m.matches.length" x-text="m.matches.some(x => x.stock > 0) ? 'In stock' : 'Out of stock'"></span></div></template></div></template>
   </div>
+  <x-pager />
   <div class="empty" x-show="!loading && !rows.length">No prescriptions are waiting. Drugs show up here once the doctor has signed the consultation.</div>
 </div>
 </x-app-layout>

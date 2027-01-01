@@ -9,6 +9,7 @@ use App\Models\Patient;
 use App\Models\Sale;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Models\StockCount;
 use App\Models\Vendor;
 use App\Models\Visit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -535,5 +536,60 @@ class InventoryTest extends TestCase
         $this->assertSame(['Latanoprost 0.005% eye drops' => 'in_stock', 'Moxifloxacin 0.5%' => 'low', 'Atropine 1%' => 'out', 'Some unknown drug' => 'not_stocked'], $res->json('hints'));
         $this->assertStringNotContainsString('price', $res->getContent());
         $this->actingAs($nurse)->postJson('/api/stock-hints', ['drugs' => $drugs])->assertForbidden();
+    }
+
+    public function test_the_sale_screen_can_load_the_whole_catalogue_including_what_is_out_of_stock(): void
+    {
+        $seller = $this->person(['make_sales']);
+        foreach (range(1, 25) as $n) {
+            Item::create(['name' => sprintf('Tile item %02d', $n), 'category' => 'optical', 'unit' => 'pair', 'price' => 1000]);
+        }
+        $sold = $this->item(['name' => 'Tile item with stock']); // 10 in stock
+
+        $normal = $this->actingAs($seller)->getJson('/api/inventory/items/lookup')->assertOk()->json('data');
+        $this->assertCount(20, $normal); // the quick search keeps its small limit
+
+        $all = $this->actingAs($seller)->getJson('/api/inventory/items/lookup?all=1')->assertOk()->json('data');
+        $this->assertGreaterThanOrEqual(26, count($all));
+        $out = collect($all)->firstWhere('name', 'Tile item 01');
+        $this->assertEquals(0, $out['availableQuantity']); // greyed out on the screen, not hidden
+        $this->assertArrayNotHasKey('costPrice', $out);      // a seller without cost access never gets costs
+        $this->assertEquals(10, collect($all)->firstWhere('id', $sold->id)['availableQuantity']);
+    }
+
+    public function test_long_lists_come_in_pages_but_dropdowns_can_still_ask_for_everyone(): void
+    {
+        $buyer = $this->person(['manage_vendors', 'view_stock_movements', 'count_stock']);
+        foreach (range(1, 30) as $n) {
+            Vendor::create(['name' => sprintf('Supplier %02d', $n), 'phone' => '080'.$n, 'payment_terms' => 'net14']);
+        }
+
+        // the vendors screen asks for a page
+        $p1 = $this->actingAs($buyer)->getJson('/api/inventory/vendors?page=1')->assertOk();
+        $this->assertCount(25, $p1->json('data'));
+        $this->assertSame(2, $p1->json('meta.last_page'));
+        $this->assertSame(30, $p1->json('meta.total'));
+        $this->assertCount(5, $this->actingAs($buyer)->getJson('/api/inventory/vendors?page=2')->json('data'));
+        // searching narrows the pages too
+        $this->assertSame(1, $this->actingAs($buyer)->getJson('/api/inventory/vendors?page=1&q=Supplier 07')->json('meta.total'));
+        // a dropdown that sends no page still gets the whole list
+        $this->assertCount(30, $this->actingAs($buyer)->getJson('/api/inventory/vendors?active=1')->json('data'));
+
+        // the count history is paged the same way
+        foreach (range(1, 10) as $n) {
+            StockCount::create(['count_date' => today()->subDays($n), 'status' => 'final', 'counted_by' => $buyer->id]);
+        }
+        $h = $this->actingAs($buyer)->getJson('/api/inventory/stock-count/history?page=1')->assertOk();
+        $this->assertCount(8, $h->json('data'));
+        $this->assertSame(2, $h->json('meta.last_page'));
+        $this->assertCount(10, $this->actingAs($buyer)->getJson('/api/inventory/stock-count/history')->json('data'));
+    }
+
+    public function test_the_dispensing_queue_is_paged_when_asked(): void
+    {
+        $pharm = $this->person(['dispense_prescriptions']);
+        $p = $this->actingAs($pharm)->getJson('/api/inventory/dispensing?page=1')->assertOk();
+        $this->assertSame(1, $p->json('meta.current_page'));
+        $this->assertSame(0, $p->json('meta.total'));
     }
 }

@@ -20,6 +20,33 @@ textarea.inp { min-height: 64px; resize: vertical }
 .btn:hover { background: #f1f5f9 } .btn:disabled { opacity: .5; cursor: not-allowed }
 .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff } .btn-primary:hover { background: var(--brand-d) }
 .btn-danger { background: #b91c1c; border-color: #b91c1c; color: #fff } .btn-danger:hover { background: #991b1b }
+/* session / expiry notices */
+.session-banner { position: fixed; z-index: 9999; top: 12px; left: 50%; transform: translateX(-50%); max-width: min(92vw, 560px); display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; box-shadow: 0 8px 24px rgba(15, 23, 42, .18); animation: drop .25s ease-out }
+.session-banner.warn { background: #fffbeb; color: #92400e; border: 1px solid #fcd34d }
+.session-banner.info { background: #f0fdfa; color: #115e59; border: 1px solid #5eead4 }
+@keyframes drop { from { opacity: 0; transform: translate(-50%, -8px) } }
+/* sale screen: product tiles, like a till */
+.till-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; max-height: calc(100vh - 330px); min-height: 200px; overflow-y: auto; align-content: start; padding: 2px }
+.ts-tile { position: relative; text-align: left; min-height: 100px; padding: 11px; background: #fff; border: 1.5px solid #e2e8f0; border-radius: 14px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; font-family: inherit; transition: transform .08s ease, border-color .12s ease, background .12s ease }
+.ts-tile:hover { border-color: #0f766e }
+.ts-tile:active { transform: scale(.97) }
+.ts-tile.picked { border-color: #0f766e; background: #f0fdfa }
+.ts-tile.out { opacity: .45; cursor: not-allowed } .ts-tile.out:hover { border-color: #e2e8f0 }
+.ts-tile.bump { animation: bump .26s ease }
+@keyframes bump { 40% { transform: scale(1.04) } }
+.ts-inc { position: absolute; top: 8px; right: 8px; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px; background: #047857; color: #fff; font-weight: 800; font-size: .8rem; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(4, 120, 87, .35) }
+.ts-inc ~ .ts-nm { padding-right: 34px }
+.ts-nm { font-weight: 700; font-size: .92rem; line-height: 1.25; color: #0f172a; overflow-wrap: anywhere }
+.ts-pr { font-weight: 800; font-size: 1.02rem; color: #0f172a }
+.ts-st { font-size: .72rem; font-weight: 600; color: #94a3b8 } .ts-st.low { color: #b45309 }
+.pill { padding: 5px 13px; border-radius: 999px; border: 1.5px solid #e2e8f0; background: #fff; font-size: 12.5px; font-weight: 600; color: #475569; white-space: nowrap; cursor: pointer; font-family: inherit }
+.pill:hover, .pill.active { background: #0f766e; border-color: #0f766e; color: #fff }
+.qty-btn { width: 28px; height: 28px; border-radius: 8px; border: 0; background: #f1f5f9; color: #334155; font-weight: 800; font-size: 1rem; cursor: pointer; flex: none }
+.qty-btn:hover { background: #e2e8f0 } .qty-btn.plus { background: #0f766e; color: #fff } .qty-btn.plus:hover { background: #115e59 } .qty-btn:disabled { opacity: .4; cursor: not-allowed }
+/* sidebar tooltips */
+#app-tooltip { position: fixed; z-index: 9998; max-width: 260px; padding: 8px 11px; border-radius: 8px; background: #0f172a; color: #f8fafc; font-size: 12.5px; line-height: 1.4; font-weight: 500; box-shadow: 0 8px 24px rgba(15, 23, 42, .3); pointer-events: none; opacity: 0; transform: translateX(-4px); transition: opacity .12s ease, transform .12s ease }
+#app-tooltip.on { opacity: 1; transform: none }
+#app-tooltip::before { content: ''; position: absolute; left: -5px; top: 50%; margin-top: -5px; border: 5px solid transparent; border-left: 0; border-right-color: #0f172a }
 /* password fields: show/hide eye */
 .pw-wrap { position: relative; display: block }
 .pw-eye { position: absolute; top: 0; bottom: 0; right: 0; width: 2.75rem; display: grid; place-items: center; color: #64748b; background: transparent; border: 0; border-radius: 0 .5rem .5rem 0; cursor: pointer }

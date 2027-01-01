@@ -25,7 +25,7 @@
     <thead><tr><th>Item</th><th class="text-right">Opening</th><th class="text-right">Received</th><th class="text-right">Sold</th><th class="text-right">Returned</th><th class="text-right">Lost</th><th class="text-right">Adjusted</th><th class="text-right">Closing</th>
       <th class="text-right" x-show="canCount || final || (d && d.count)">Counted</th><th class="text-right" x-show="canCount || final || (d && d.count)">Difference</th></tr></thead>
     <tbody>
-      <template x-for="r in (d ? d.rows : [])" :key="r.itemId"><tr :class="(r.opening || r.received || r.sold || r.returned || r.writtenOff || r.adjusted) ? '' : 'text-slate-500'">
+      <template x-for="r in pageRows" :key="r.itemId"><tr :class="(r.opening || r.received || r.sold || r.returned || r.writtenOff || r.adjusted) ? '' : 'text-slate-500'">
         <td><b x-text="r.name"></b><div class="text-xs text-slate-500" x-text="r.code + ' · ' + r.unit"></div></td>
         <td class="text-right mono" x-text="qty(r.opening)"></td>
         <td class="text-right mono" :class="r.received && 'text-emerald-700'" x-text="r.received ? '+' + qty(r.received) : '·'"></td>
@@ -42,12 +42,14 @@
     </tbody>
     <tfoot x-show="d && d.rows.length"><tr class="font-bold"><td>Totals</td><td class="text-right mono" x-text="qty(tot('opening'))"></td><td class="text-right mono" x-text="qty(tot('received'))"></td><td class="text-right mono" x-text="qty(tot('sold'))"></td><td class="text-right mono" x-text="qty(tot('returned'))"></td><td class="text-right mono" x-text="qty(tot('writtenOff'))"></td><td class="text-right mono" x-text="qty(tot('adjusted'))"></td><td class="text-right mono" x-text="qty(tot('closing'))"></td><td colspan="2" x-show="canCount || final || (d && d.count)"></td></tr></tfoot>
   </table><div class="empty" x-show="!loading && d && !d.rows.length">No items</div></div>
+  <x-pager meta="pmeta" go="page = " />
+  <p class="text-xs text-slate-500 -mt-2" x-show="pmeta.last_page > 1">Totals cover every item, not just this page. Counts you type are kept while you move between pages.</p>
 
   <div x-show="canCount"><label class="lbl">Note for this count (optional)</label><input class="inp max-w-xl" x-model="note" placeholder="e.g. Counted with Amaka after closing"></div>
   <p class="text-xs text-slate-500" x-show="canCount">Opening + received − sold + returned − written off ± adjusted = closing. Finalising applies each difference to stock as a "Stock count" movement, so the books match the shelf. Only today can be counted.</p>
 
   <div class="card" x-show="history.length"><div class="card-h"><h3>Recent counts</h3></div>
     <table class="tbl"><thead><tr><th>Date</th><th>Counted by</th><th>Status</th><th class="text-right">Items</th><th class="text-right">Differences</th><th class="text-right">Net</th></tr></thead><tbody>
-      <template x-for="h in history" :key="h.id"><tr class="click" @click="date = h.date"><td x-text="fmtDate(h.date)"></td><td x-text="h.countedBy"></td><td><span class="badge" :class="h.status==='final' ? 'b-ok' : 'b-warn'" x-text="h.status==='final' ? 'Final' : 'Draft'"></span></td><td class="text-right" x-text="h.lines"></td><td class="text-right" x-text="h.variances"></td><td class="text-right mono" :class="h.netVariance < 0 && 'text-red-700'" x-text="qty(h.netVariance)"></td></tr></template></tbody></table></div>
+      <template x-for="h in history" :key="h.id"><tr class="click" @click="date = h.date"><td x-text="fmtDate(h.date)"></td><td x-text="h.countedBy"></td><td><span class="badge" :class="h.status==='final' ? 'b-ok' : 'b-warn'" x-text="h.status==='final' ? 'Final' : 'Draft'"></span></td><td class="text-right" x-text="h.lines"></td><td class="text-right" x-text="h.variances"></td><td class="text-right mono" :class="h.netVariance < 0 && 'text-red-700'" x-text="qty(h.netVariance)"></td></tr></template></tbody></table><x-pager meta="hmeta" go="loadHistory" /></div>
 </div>
 </x-app-layout>

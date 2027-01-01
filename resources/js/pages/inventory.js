@@ -86,12 +86,18 @@ export function registerInventory(Alpine) {
 
   // ------------------------------------------------------------------ daily stock count + report
   Alpine.data('dailyStock', () => ({
-    date: today(), category: '', q: '', d: null, loading: true, counts: {}, note: '', busy: false, history: [], errors: [],
+    date: today(), category: '', q: '', d: null, loading: true, counts: {}, note: '', busy: false, history: [], hmeta: { current_page: 1, last_page: 1, total: 0 }, page: 1, size: 40, errors: [],
     init() {
       this.load()
       this.loadHistory()
-      ;['date', 'category'].forEach((k) => this.$watch(k, () => this.load()))
-      this.$watch('q', debounce(() => this.load()))
+      ;['date', 'category'].forEach((k) => this.$watch(k, () => { this.page = 1; this.load() }))
+      this.$watch('q', debounce(() => { this.page = 1; this.load() }))
+    },
+    get pmeta() { const n = this.d?.rows.length || 0; return { current_page: this.page, last_page: Math.max(1, Math.ceil(n / this.size)), total: n } },
+    get pageRows() {
+      const last = this.pmeta.last_page
+      if (this.page > last) this.page = last
+      return (this.d?.rows || []).slice((this.page - 1) * this.size, this.page * this.size)
     },
     get canCount() { return can('count_stock') && this.d?.isToday && this.d?.count?.status !== 'final' },
     get final() { return this.d?.count?.status === 'final' },
@@ -106,7 +112,10 @@ export function registerInventory(Alpine) {
       }
       this.loading = false
     },
-    async loadHistory() { this.history = (await run(() => api('GET', '/api/inventory/stock-count/history')))?.data || [] },
+    async loadHistory(page = 1) {
+      const r = await run(() => api('GET', '/api/inventory/stock-count/history?' + qs({ page })))
+      if (r) { this.history = r.data; this.hmeta = r.meta }
+    },
     shift(n) { const d = new Date(this.date + 'T00:00:00'); d.setDate(d.getDate() + n); const v = d.toLocaleDateString('en-CA'); if (v <= today()) this.date = v },
     shown(r) { return this.final || !this.d.isToday ? r.counted : this.counts[r.itemId] },
     variance(r) {
@@ -192,18 +201,55 @@ export function registerInventory(Alpine) {
 
   // ------------------------------------------------------------------ new sale (point of sale + dispensing)
   Alpine.data('saleNew', (visitId) => ({
-    q: '', hits: [], cart: [], discount: '', payments: [{ method: 'cash', amount: '', reference: '' }], customer: '', patient: null,
+    q: '', items: [], cat: 'all', itemsLoading: true, scanNote: '', flashId: null, cart: [], discount: '', payments: [{ method: 'cash', amount: '', reference: '' }], customer: '', patient: null,
     pq: '', phits: [], rx: null, done: null, errors: [], busy: false, loading: !!visitId,
     async init() {
-      this.$watch('q', debounce(async () => {
-        if (!this.q.trim()) { this.hits = []; return }
-        this.hits = (await run(() => api('GET', `/api/inventory/items/lookup?sellable=1&q=${encodeURIComponent(this.q.trim())}`)))?.data || []
-      }))
+      if (can('make_sales')) this.loadItems()
       this.$watch('pq', debounce(async () => {
         if (this.pq.trim().length < 2) { this.phits = []; return }
         try { this.phits = (await api('GET', `/api/patients?limit=6&q=${encodeURIComponent(this.pq.trim())}`)).data } catch { this.phits = [] }
       }))
       if (visitId) await this.loadRx()
+    },
+    // Every product is shown up front as a tile (like a till): tapping one adds it, and the tile shows how many are in the basket.
+    async loadItems() {
+      this.items = (await run(() => api('GET', '/api/inventory/items/lookup?all=1')))?.data || []
+      this.itemsLoading = false
+    },
+    get categories() { return [...new Set(this.items.map((i) => i.category))].map((c) => ({ key: c, label: categoryLabel(c) })) },
+    get tiles() {
+      const q = this.q.trim().toLowerCase()
+      return this.items.filter((i) => (this.cat === 'all' || i.category === this.cat)
+        && (!q || i.name.toLowerCase().includes(q) || (i.barcode || '').toLowerCase() === q || (i.code || '').toLowerCase().includes(q)))
+    },
+    countOf(item) { return this.cart.find((l) => l.itemId === item.id)?.quantity || 0 },
+    left(item) { return round2((item.availableQuantity ?? 0) - Number(this.countOf(item))) },
+    tileState(item) {
+      if ((item.availableQuantity ?? 0) <= 0) return item.stockQuantity > 0 ? 'Expired: cannot be sold' : 'Out of stock'
+      const left = this.left(item)
+      if (left <= 0) return 'All in the basket'
+      return left <= (item.lowStockThreshold ?? 0) ? qty(left) + ' left' : qty(left) + ' in stock'
+    },
+    tap(item) {
+      if ((item.availableQuantity ?? 0) <= 0) { this.scanNote = `${item.name}: ${this.tileState(item).toLowerCase()}`; return }
+      if (this.left(item) <= 0) { this.scanNote = `Only ${qty(item.availableQuantity)} ${item.unit}(s) of ${item.name} in stock`; this.pulse(item); return }
+      this.scanNote = ''
+      this.add(item)
+      this.pulse(item)
+    },
+    pulse(item) { this.flashId = item.id; setTimeout(() => { if (this.flashId === item.id) this.flashId = null }, 260) },
+    // Enter in the search box (a barcode scanner types the number and presses Enter): add the exact match, or the only match.
+    scan() {
+      const q = this.q.trim().toLowerCase()
+      if (!q) return
+      const hit = this.items.find((i) => (i.barcode || '').toLowerCase() === q || (i.code || '').toLowerCase() === q) || (this.tiles.length === 1 ? this.tiles[0] : null)
+      if (!hit) { this.scanNote = this.tiles.length ? 'Several products match: tap the one you want.' : `Nothing matches "${this.q.trim()}"`; return }
+      this.tap(hit); this.q = ''
+    },
+    step(l, d) {
+      const n = round2((Number(l.quantity) || 0) + d)
+      if (n <= 0) { this.cart.splice(this.cart.indexOf(l), 1); return }
+      l.quantity = Math.min(n, l.stock)
     },
     async loadRx() {
       const r = await run(() => api('GET', `/api/inventory/dispensing/${visitId}`))
@@ -222,7 +268,6 @@ export function registerInventory(Alpine) {
       const ex = this.cart.find((l) => l.itemId === item.id)
       if (ex) { if (!extra.orderId && ex.quantity < ex.stock) ex.quantity++; return }
       this.cart.push({ itemId: item.id, name: item.name, unit: item.unit, price: item.price, stock: item.availableQuantity ?? item.stockQuantity ?? item.stock, quantity: 1, orderId: extra.orderId || null })
-      this.q = ''; this.hits = []
     },
     remove(i) { this.cart.splice(i, 1) },
     clamp(l) { l.quantity = Math.max(0.01, Math.min(Number(l.quantity) || 1, l.stock)) },
@@ -334,13 +379,16 @@ export function registerInventory(Alpine) {
 
   // ------------------------------------------------------------------ vendors
   Alpine.data('invVendors', () => ({
-    rows: [], totalOwed: 0, loading: true, q: '', modal: null, f: {}, errors: [], busy: false, acct: null, pay: { amount: '', method: 'transfer', paid_on: today(), reference: '', note: '' },
-    init() { this.load(); this.$watch('q', debounce(() => this.load())) },
-    async load() {
-      const r = await run(() => api('GET', '/api/inventory/vendors?' + qs({ q: this.q })))
-      if (r) { this.rows = r.data; this.totalOwed = r.totalOwed }
+    rows: [], meta: { current_page: 1, last_page: 1, total: 0 }, lpage: 1, totalOwed: 0, loading: true, q: '', modal: null, f: {}, errors: [], busy: false, acct: null, pay: { amount: '', method: 'transfer', paid_on: today(), reference: '', note: '' },
+    init() { this.load(); this.$watch('q', debounce(() => this.load(1))) },
+    async load(page = 1) {
+      const r = await run(() => api('GET', '/api/inventory/vendors?' + qs({ q: this.q, page })))
+      if (r) { this.rows = r.data; this.totalOwed = r.totalOwed; this.meta = r.meta }
       this.loading = false
     },
+    // The account history inside the dialog is shown newest first, 10 lines at a time.
+    get ledgerRows() { return [...(this.acct?.ledger || [])].reverse().slice((this.lpage - 1) * 10, this.lpage * 10) },
+    get lmeta() { const n = this.acct?.ledger.length || 0; return { current_page: this.lpage, last_page: Math.max(1, Math.ceil(n / 10)), total: n } },
     openForm(v) {
       this.errors = []
       this.f = v
@@ -354,12 +402,12 @@ export function registerInventory(Alpine) {
       for (const k of ['category', 'contact_person', 'email', 'address', 'credit_limit', 'bank_name', 'account_number', 'account_name', 'notes']) if (body[k] === '') body[k] = null
       try {
         if (this.f.id) await api('PATCH', `/api/inventory/vendors/${this.f.id}`, body); else await api('POST', '/api/inventory/vendors', body)
-        notify(this.f.id ? 'Vendor updated' : 'Vendor added'); this.modal = null; this.load()
+        notify(this.f.id ? 'Vendor updated' : 'Vendor added'); this.modal = null; this.load(this.meta.current_page)
       } catch (e) { this.errors = e.all || [e.message] } finally { this.busy = false }
     },
     async ledger(vendor) {
       const r = await run(() => api('GET', `/api/inventory/vendors/${vendor.id}`))
-      if (r) { this.acct = r; this.modal = 'ledger'; this.errors = []; this.pay = { amount: '', method: 'transfer', paid_on: today(), reference: '', note: '' } }
+      if (r) { this.acct = r; this.lpage = 1; this.modal = 'ledger'; this.errors = []; this.pay = { amount: '', method: 'transfer', paid_on: today(), reference: '', note: '' } }
     },
     payAll() { this.pay.amount = this.acct.data.outstanding },
     async submitPay() {
@@ -375,15 +423,21 @@ export function registerInventory(Alpine) {
 
   // ------------------------------------------------------------------ dispensing queue
   Alpine.data('invDispensing', () => ({
-    rows: [], loading: true,
-    async init() { this.rows = (await run(() => api('GET', '/api/inventory/dispensing')))?.data || []; this.loading = false },
+    rows: [], meta: { current_page: 1, last_page: 1, total: 0 }, loading: true,
+    init() { this.load() },
+    async load(page = 1) {
+      const r = await run(() => api('GET', '/api/inventory/dispensing?' + qs({ page })))
+      if (r) { this.rows = r.data; this.meta = r.meta }
+      this.loading = false
+    },
     pending(c) { return c.medications.filter((m) => !m.dispensed) },
     go(c) { window.location.href = url('/inventory/sales/new?visit=' + c.visitId) },
   }))
 
   // ------------------------------------------------------------------ permissions (administrator)
   Alpine.data('invPermissions', () => ({
-    groups: [], staff: [], admins: [], sel: null, draft: [], loading: true, busy: false,
+    groups: [], staff: [], admins: [], sq: '', sel: null, draft: [], loading: true, busy: false,
+    get shownStaff() { const q = this.sq.trim().toLowerCase(); return this.staff.filter((u) => !q || u.name.toLowerCase().includes(q) || (u.role || '').toLowerCase().includes(q)) },
     async init() {
       const r = await run(() => api('GET', '/api/inventory/permissions'))
       if (r) { this.groups = r.groups; this.staff = r.staff; this.admins = r.admins; if (r.staff[0]) this.select(r.staff[0]) }

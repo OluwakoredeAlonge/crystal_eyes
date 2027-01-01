@@ -18,11 +18,25 @@ class VendorController extends Controller
     public function index(Request $request): JsonResponse
     {
         $q = trim((string) $request->query('q', ''));
-        $vendors = Vendor::query()->withSum('receipts', 'total_amount')->withSum('payments', 'amount')
+        $filter = Vendor::query()
             ->when($request->query('active') === '1', fn ($b) => $b->where('is_active', true))
-            ->when($q !== '', fn ($b) => $b->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('phone', 'like', "%{$q}%")->orWhere('contact_person', 'like', "%{$q}%")))
-            ->orderBy('name')->get();
+            ->when($q !== '', fn ($b) => $b->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('phone', 'like', "%{$q}%")->orWhere('contact_person', 'like', "%{$q}%")));
+        $query = (clone $filter)->withSum('receipts', 'total_amount')->withSum('payments', 'amount')->orderBy('name');
 
+        // The vendors screen asks for a page; the dropdowns elsewhere ask for everybody.
+        if ($request->has('page')) {
+            $page = $query->paginate(25)->withQueryString();
+            $ids = (clone $filter)->select('id');
+            $owed = round((float) \App\Models\GoodsReceipt::whereIn('vendor_id', $ids)->sum('total_amount') - (float) \App\Models\VendorPayment::whereIn('vendor_id', $ids)->sum('amount'), 2);
+
+            return response()->json([
+                'data' => $page->getCollection()->map(fn (Vendor $v) => $this->row($v) + ['outstanding' => round((float) $v->receipts_sum_total_amount - (float) $v->payments_sum_amount, 2)])->values(),
+                'totalOwed' => $owed,
+                'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()],
+            ]);
+        }
+
+        $vendors = $query->get();
         $rows = $vendors->map(fn (Vendor $v) => $this->row($v) + ['outstanding' => round((float) $v->receipts_sum_total_amount - (float) $v->payments_sum_amount, 2)]);
 
         return response()->json(['data' => $rows, 'totalOwed' => round($rows->sum('outstanding'), 2)]);

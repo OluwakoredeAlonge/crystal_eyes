@@ -8,10 +8,11 @@ export function registerStaff(Alpine) {
   const notify = (m) => store(Alpine).notify(m)
 
   Alpine.data('staffPage', () => ({
-    staff: [], roles: [], groups: [], loading: true, q: '',
+    staff: [], roles: [], groups: [], loading: true, q: '', page: 1, size: 15,
     modal: null, f: { permissions: [] }, errors: [], busy: false, target: null, cred: null, copied: false,
 
     async init() {
+      this.$watch('q', () => { this.page = 1 })
       await this.load()
       if (new URLSearchParams(location.search).get('new')) this.openForm(null)
     },
@@ -20,9 +21,15 @@ export function registerStaff(Alpine) {
       if (r) { this.staff = r.staff; this.roles = r.roles; this.groups = r.groups }
       this.loading = false
     },
-    get rows() {
+    get matches() {
       const q = this.q.trim().toLowerCase()
       return this.staff.filter((u) => !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q))
+    },
+    get pmeta() { return { current_page: this.page, last_page: Math.max(1, Math.ceil(this.matches.length / this.size)), total: this.matches.length } },
+    get rows() {
+      const last = this.pmeta.last_page
+      if (this.page > last) this.page = last
+      return this.matches.slice((this.page - 1) * this.size, this.page * this.size)
     },
     roleLabel(r) { return this.roles.find((x) => x.value === r)?.label || r },
     statusOf(u) { return !u.isActive ? ['Switched off', 'b-bad'] : u.mustChangePassword ? ['Has not signed in yet', 'b-warn'] : ['Active', 'b-ok'] },
@@ -61,7 +68,9 @@ export function registerStaff(Alpine) {
     },
     showCredentials(user, password, created) { this.cred = { user, password, created }; this.copied = false; this.modal = 'cred' },
     async copy() {
-      try { await navigator.clipboard.writeText(this.cred.password); this.copied = true } catch { this.copied = false; notify('Copy it by hand: select the password and press Ctrl+C') }
+      this.copied = await window.copyText(this.cred.password)
+      if (this.copied) setTimeout(() => { this.copied = false }, 3000)
+      else notify('Your browser blocked copying. The password is selected: press Ctrl+C to copy it.')
     },
 
     async toggleActive(u) {

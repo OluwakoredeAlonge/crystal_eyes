@@ -49,10 +49,10 @@ export function registerRecords(Alpine) {
   }))
 
   Alpine.data('schedulePage', () => ({
-    date: window.EMR.today, day: [], loading: true, book: false, pid: null, picked: null, q: '', hits: [],
+    date: window.EMR.today, day: [], page: 1, size: 25, loading: true, book: false, pid: null, picked: null, q: '', hits: [],
     init() {
       this.load()
-      this.$watch('date', () => this.load())
+      this.$watch('date', () => { this.page = 1; this.load() })
       this.$watch('q', debounce(async () => {
         if (this.q.trim().length < 2) { this.hits = []; return }
         try { this.hits = (await api('GET', `/api/patients?limit=6&q=${encodeURIComponent(this.q.trim())}`)).data } catch { this.hits = [] }
@@ -63,6 +63,12 @@ export function registerRecords(Alpine) {
       const r = await Alpine.store('emr').run(() => api('GET', `/api/visits?date=${this.date}`))
       if (r) this.day = r.data
       this.loading = false
+    },
+    get pmeta() { return { current_page: this.page, last_page: Math.max(1, Math.ceil(this.day.length / this.size)), total: this.day.length } },
+    get dayRows() {
+      const last = this.pmeta.last_page
+      if (this.page > last) this.page = last
+      return this.day.slice((this.page - 1) * this.size, this.page * this.size)
     },
     shift(n) { const d = new Date(this.date + 'T00:00:00'); d.setDate(d.getDate() + n); this.date = d.toLocaleDateString('en-CA') },
     async checkIn(v) { if (await Alpine.store('emr').run(() => api('POST', `/api/visits/${v.id}/check-in`), 'Patient checked in')) this.load() },
@@ -103,7 +109,8 @@ export function registerRecords(Alpine) {
       if (r) { this.p = r.patient; this.visits = r.visits; this.allergyText = this.p.allergies.join(', ') }
       this.loading = false
     },
-    get mine() { return this.visits },
+    vshow: 5,
+    get mine() { return this.visits.slice(0, this.vshow) },
     get done() { return this.visits.filter((v) => v.triage?.completedAt || v.status === 'completed').slice().reverse() },
     get t() { return this.visits.find((v) => v.triage?.completedAt)?.triage || null },
     get latestDx() { return this.visits.find((v) => v.consult?.signedAt) },

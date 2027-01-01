@@ -7,7 +7,7 @@
   <x-emr.patient-bar><button class="btn" @click="edit=true">Edit history</button><button class="btn btn-primary" @click="book=true">New visit</button></x-emr.patient-bar>
   <div class="tabs">
     <button class="tab" :class="tab==='overview' && 'on'" @click="tab='overview'">Overview</button>
-    <button class="tab" :class="tab==='visits' && 'on'" @click="tab='visits'" x-text="`Visits (${mine.length})`"></button>
+    <button class="tab" :class="tab==='visits' && 'on'" @click="tab='visits'" x-text="`Visits (${visits.length})`"></button>
     <button class="tab" x-show="clinical" :class="tab==='trends' && 'on'" @click="tab='trends'">Trends (VA · IOP · CDR)</button>
     <button class="tab" x-show="clinical" :class="tab==='rx' && 'on'" @click="tab='rx'">Glasses Rx history</button>
   </div>
@@ -26,7 +26,8 @@
       <div class="flex items-center gap-2"><b x-text="fmtDate(v.date)"></b><span class="badge" x-text="v.type"></span><span class="badge" :class="statusClass(v.status)" x-text="statusLabel(v.status)"></span><span class="flex-1"></span>
         <a class="btn btn-sm" x-show="['completed','in-consult'].includes(v.status) && $store.emr.user.role === 'doctor'" :href="url('/consult/'+v.id)">Open</a></div>
       <div class="text-xs text-slate-500" x-text="v.provider + (v.triage?.chiefComplaint ? ' · '+v.triage.chiefComplaint.slice(0,80) : '')"></div>
-      <div class="flex flex-wrap gap-1.5 mt-1"><template x-for="d in (v.consult?.diagnoses||[])"><span class="badge b-brand" x-text="d.label+' ('+d.eye+')'"></span></template></div></div></template></div></div>
+      <div class="flex flex-wrap gap-1.5 mt-1"><template x-for="d in (v.consult?.diagnoses||[])"><span class="badge b-brand" x-text="d.label+' ('+d.eye+')'"></span></template></div></div></template></div>
+    <div class="flex items-center gap-3 mt-3" x-show="visits.length > vshow"><button type="button" class="btn btn-sm" @click="vshow += 5">Show older visits</button><span class="text-xs text-slate-500" x-text="`Showing ${mine.length} of ${visits.length}`"></span></div></div>
 
   <div x-show="tab==='trends'" class="grid grid-cols-1 xl:grid-cols-3 gap-4">
     <div class="card"><div class="card-h">Visual acuity (logMAR — lower is better)</div><div x-html="vaChart()"></div></div>

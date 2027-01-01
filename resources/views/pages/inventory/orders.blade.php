@@ -21,7 +21,8 @@
   <div x-show="tab==='deliveries'" x-cloak class="card overflow-x-auto"><table class="tbl">
     <thead><tr><th>Delivery</th><th>Date</th><th>Vendor</th><th>Waybill</th><th>Order</th><th class="text-right">Value</th><th>Received by</th></tr></thead>
     <tbody><template x-for="r in deliveries" :key="r.id"><tr class="click" @click="viewDelivery(r.id)"><td class="mono font-bold" x-text="r.number"></td><td x-text="fmtDate(r.date)"></td><td x-text="r.vendor"></td><td x-text="r.waybill || '—'"></td><td class="mono" x-text="r.order || 'No order'"></td><td class="text-right" x-text="money(r.total)"></td><td x-text="r.receivedBy"></td></tr></template></tbody></table>
-    <div class="empty" x-show="!deliveries.length">No deliveries yet</div></div>
+    <div class="empty" x-show="!deliveries.length">No deliveries yet</div>
+    <x-pager meta="dmeta" go="loadDeliveries" /></div>
 
   {{-- order detail --}}
   <div class="modal-bg" x-show="modal==='detail'" x-cloak @click.self="modal=null" @keydown.escape.window="modal=null"><div class="modal" style="max-width:800px"><template x-if="order"><div>

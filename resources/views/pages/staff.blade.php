@@ -18,6 +18,7 @@
         <button class="btn btn-sm" x-show="!u.isOwner" @click="toggleActive(u)" x-text="u.isActive ? 'Switch off' : 'Switch on'"></button></td></tr></template></tbody></table>
     <div class="empty" x-show="loading">Loading…</div>
     <div class="empty" x-show="!loading && !rows.length">Nobody matches</div></div>
+  <x-pager meta="pmeta" go="page = " />
 
   {{-- add / edit --}}
   <div class="modal-bg" x-show="modal==='form'" x-cloak @click.self="modal=null" @keydown.escape.window="modal=null"><div class="modal" style="max-width:760px">

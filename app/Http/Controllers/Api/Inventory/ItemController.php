@@ -61,7 +61,7 @@ class ItemController extends Controller
             ->when($request->boolean('sellable'), fn ($b) => $b->whereHas('batches', fn ($x) => $x->where('quantity', '>', 0)
                 ->where(fn ($d) => $d->whereNull('expiry_date')->orWhere('expiry_date', '>=', today()->toDateString()))))
             ->when($q !== '', fn ($b) => $b->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('barcode', $q)))
-            ->orderBy('name')->limit(20)->get();
+            ->orderBy('name')->limit($request->boolean('all') ? 500 : 20)->get();
 
         return response()->json(['data' => ItemResource::collection($items)->resolve($request)]);
     }
