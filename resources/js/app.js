@@ -1,0 +1,27 @@
+import Alpine from 'alpinejs'
+
+import './refs'
+import './util'
+import './api'
+import { registerStore } from './store'
+import { registerShell } from './pages/shell'
+import { registerQueues } from './pages/queues'
+import { registerTriage } from './pages/triage'
+import { registerConsult } from './pages/consult'
+import { registerRecords } from './pages/records'
+import { registerInventory } from './pages/inventory'
+
+window.Alpine = Alpine
+
+// Guest pages (login, password reset) have no EMR context; only wire the app on authenticated screens.
+if (window.EMR) {
+  registerStore(Alpine)
+  registerShell(Alpine)
+  registerQueues(Alpine)
+  registerTriage(Alpine)
+  registerConsult(Alpine)
+  registerRecords(Alpine)
+  registerInventory(Alpine)
+}
+
+Alpine.start()
