@@ -13,5 +13,5 @@
         <x-primary-button class="w-full">Email reset link</x-primary-button>
     </form>
 
-    <a href="{{ route('login') }}" class="mt-6 inline-block text-sm font-medium text-teal-700 hover:text-teal-900">← Back to sign in</a>
+    <a href="{{ route('login') }}" class="mt-6 inline-block text-sm font-medium guest-link">← Back to sign in</a>
 </x-guest-layout>

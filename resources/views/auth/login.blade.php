@@ -11,18 +11,19 @@
         </div>
 
         <div>
-            <div class="flex items-center justify-between">
-                <x-input-label for="password" value="Password" />
-                @if (Route::has('password.request'))
-                    <a class="text-sm font-medium text-teal-700 hover:text-teal-900 rounded focus:outline-none focus:ring-2 focus:ring-teal-600" href="{{ route('password.request') }}">Forgot password?</a>
-                @endif
-            </div>
+            <x-input-label for="password" value="Password" />
             <x-text-input id="password" class="block mt-1.5 w-full" type="password" name="password" required autocomplete="current-password" />
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
         <x-primary-button class="w-full">Sign in</x-primary-button>
+
+        @if (Route::has('password.request'))
+            <div class="text-center">
+                <a class="guest-link" href="{{ route('password.request') }}">Forgot password?</a>
+            </div>
+        @endif
     </form>
 
-    <p class="mt-8 text-xs text-slate-400 leading-relaxed">Accounts are created by the clinic owner. If you can't sign in, ask them to set up or reset your access.</p>
+    <p class="mt-8 text-sm leading-relaxed" style="color: var(--text-muted)">Accounts are created by the clinic owner. If you can't sign in, ask them to set up or reset your access.</p>
 </x-guest-layout>

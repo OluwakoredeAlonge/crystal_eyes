@@ -19,5 +19,9 @@
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1"
+    },
+    "dependencies": {
+        "@fontsource/atkinson-hyperlegible-mono": "^6.0.1",
+        "@fontsource/atkinson-hyperlegible-next": "^6.0.1"
     }
 }

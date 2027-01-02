@@ -14,7 +14,7 @@
                     <td>
                         <div class="flex items-center gap-2.5">
                             <div class="avatar" x-text="initials(v.patient.name)"></div>
-                            <div><b x-text="v.patient.name"></b><div class="text-xs text-slate-500" x-text="v.patient.mrn + ' · ' + ageOf(v.patient.dob) + 'y ' + v.patient.sex"></div></div>
+                            <div><b x-text="v.patient.name"></b><div class="text-xs text-slate-500" x-text="v.patient.mrn + ', ' + ageOf(v.patient.dob) + 'y ' + v.patient.sex"></div></div>
                         </div>
                     </td>
                     <td><span x-text="v.type"></span><div class="text-xs text-slate-500" x-text="v.provider"></div></td>
@@ -22,7 +22,7 @@
                         <div class="text-xs" x-show="v.triage?.chiefComplaint" x-text="(v.triage?.chiefComplaint || '').slice(0, 70) + ((v.triage?.chiefComplaint || '').length > 70 ? '…' : '')"></div>
                         <span class="text-xs text-slate-500" x-show="v.triage === null && ['scheduled','waiting','triage'].includes(v.status)">Not yet triaged</span>
                         <div class="text-xs text-slate-500" x-show="v.triage?.completedAt">VA <span x-text="(v.triage?.va.OD.scDist || v.triage?.va.OD.ccDist || '—') + ' / ' + (v.triage?.va.OS.scDist || v.triage?.va.OS.ccDist || '—')"></span> · IOP <span :class="(iopHigh(v.triage?.iop.OD) || iopHigh(v.triage?.iop.OS)) && 'iop-hi'" x-text="(v.triage?.iop.OD || '—') + '/' + (v.triage?.iop.OS || '—')"></span></div>
-                        <span class="badge b-bad" x-show="v.triage?.redFlags?.length" x-text="'⚠ ' + (v.triage?.redFlags || [])[0]"></span>
+                        <span class="badge b-bad" x-show="v.triage?.redFlags?.length" x-text="'Flag: ' + (v.triage?.redFlags || [])[0]"></span>
                     </td>
                     <td><span class="badge" :class="prioClass(v.priority)" x-text="prioLabel(v.priority)"></span></td>
                     <td><span class="badge" :class="statusClass(v.status)" x-text="statusLabel(v.status)"></span><div class="text-xs text-slate-500" x-show="v.checkedInAt" x-text="'in ' + fmtTime(v.checkedInAt)"></div></td>

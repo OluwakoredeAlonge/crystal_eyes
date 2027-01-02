@@ -10,23 +10,23 @@
     <title>{{ $code }} · {{ $title }} · {{ $clinic }}</title>
     <style>
         *{box-sizing:border-box}
-        body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f1f5f9;color:#1b2430}
-        .card{width:100%;max-width:640px;background:#fff;border-radius:18px;box-shadow:0 10px 40px rgba(15,42,46,.12);overflow:hidden}
-        .top{background:#0e2a2e;color:#99f6e4;padding:14px 24px;display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px}
+        body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#eef1f6;color:#0b1a33}
+        .card{width:100%;max-width:640px;background:#fff;border-radius:20px;overflow:hidden}
+        .top{background:#0b1a33;color:#f1f4fa;padding:14px 24px;display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px}
         .top svg{flex:none}
         .body{padding:32px 32px 28px;display:grid;gap:26px}
         @media(min-width:560px){.body{grid-template-columns:auto 1fr;align-items:center}}
         /* the eye chart: rows shrink like a real Snellen chart */
-        .chart{font-family:"Courier New",ui-monospace,monospace;font-weight:800;letter-spacing:.35em;text-align:center;line-height:1.05;color:#0f172a;padding:18px 22px;border:2px solid #e2e8f0;border-radius:12px;background:#fafafa;min-width:170px}
-        .chart div:nth-child(1){font-size:54px}.chart div:nth-child(2){font-size:38px}.chart div:nth-child(3){font-size:27px}.chart div:nth-child(4){font-size:19px;color:#334155}.chart div:nth-child(5){font-size:13px;color:#475569}
-        .code{font-size:13px;font-weight:800;color:#0f766e;letter-spacing:.14em;text-transform:uppercase}
+        .chart{font-family:"Courier New",ui-monospace,monospace;font-weight:800;letter-spacing:.35em;text-align:center;line-height:1.05;color:#0b1a33;padding:18px 22px;border-radius:12px;background:#e3e8f1;min-width:170px}
+        .chart div:nth-child(1){font-size:54px}.chart div:nth-child(2){font-size:38px}.chart div:nth-child(3){font-size:27px}.chart div:nth-child(4){font-size:19px;color:#14294f}.chart div:nth-child(5){font-size:13px;color:#475569}
+        .code{font-size:15px;font-weight:700;color:#45546f}
         h1{margin:4px 0 8px;font-size:26px;line-height:1.15}
-        p{margin:0 0 10px;color:#475569;line-height:1.5}
-        .joke{margin-top:14px;padding:11px 14px;border-left:3px solid #14b8a6;background:#f0fdfa;color:#115e59;border-radius:0 8px 8px 0;font-size:14px;font-style:italic}
+        p{margin:0 0 10px;color:#45546f;line-height:1.5}
+        .joke{margin-top:14px;padding:12px 14px;background:#e3e8f1;color:#0b1a33;border-radius:8px;font-size:15px;font-style:italic}
         .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
-        a.btn,button.btn{font:inherit;font-weight:700;padding:10px 16px;border-radius:9px;border:1px solid #cdd5df;background:#fff;color:#1b2430;text-decoration:none;cursor:pointer}
-        a.btn.primary,button.btn.primary{background:#0f766e;border-color:#0f766e;color:#fff}
-        .foot{padding:12px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b}
+        a.btn,button.btn{font:inherit;font-weight:700;padding:12px 18px;min-height:44px;border-radius:8px;border:1px solid #6f7e98;background:#fff;color:#0b1a33;text-decoration:none;cursor:pointer}
+        a.btn.primary,button.btn.primary{background:#b4f34b;border-color:#b4f34b;color:#0b1a33}a.btn:focus-visible,button.btn:focus-visible{outline:3px solid #1d3f8f;outline-offset:2px}
+        .foot{padding:14px 24px;background:#eef1f6;font-size:14px;color:#45546f}
     </style>
 </head>
 <body>

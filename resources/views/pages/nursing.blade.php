@@ -18,6 +18,7 @@
             <button class="tab" :class="tab === 'scheduled' && 'on'" @click="tab = 'scheduled'" x-text="`Expected (${scheduled.length})`"></button>
             <button class="tab" :class="tab === 'handed' && 'on'" @click="tab = 'handed'" x-text="`Handed to doctor (${handed.length})`"></button>
             <button class="tab" :class="tab === 'done' && 'on'" @click="tab = 'done'" x-text="`Completed (${done.length})`"></button>
+            <button class="tab" :class="tab === 'noshow' && 'on'" @click="tab = 'noshow'" x-show="noshow.length || tab === 'noshow'" x-cloak x-text="`No-show (${noshow.length})`"></button>
         </div>
         <div class="p-4">
             <div class="empty" x-show="loading">Loading…</div>

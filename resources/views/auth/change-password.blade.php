@@ -18,6 +18,6 @@
     </form>
 
     <form method="POST" action="{{ route('logout') }}" class="mt-6">@csrf
-        <button class="text-sm text-slate-500 hover:text-slate-700 underline">Sign out instead</button>
+        <button class="guest-link">Sign out instead</button>
     </form>
 </x-guest-layout>
